@@ -57,13 +57,12 @@ class SyntaxTests(unittest.TestCase):
             self.assertIn(kind, kinds)
 
     def test_class_signatures(self):
-        src = "class Animal { fn speak(); fn age() -> i32; }"
+        src = "class Animal { fn speak(); fn age() -> i32 { 7 } }"
         tree, _ = self.check_lossless(src)
         self.assertEqual([src[a:b] for k, a, b in self.spans(tree) if k == "method"],
                          ["speak", "age"])
         for mode in ["tree", "check"]:
-            for source, code in [("class C { fn f() {} }", "expected-semicolon"),
-                                 ("class C { fn f; }", "expected-parameters"),
+            for source, code in [("class C { fn f; }", "expected-parameters"),
                                  ("fn f();", "expected-body")]:
                 with self.subTest(mode=mode, source=source):
                     _, errors = self.run_on(source, mode, status=1)

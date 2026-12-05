@@ -109,7 +109,6 @@ fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kin
                 node = "block";
                 ? pending != "" {
                     ? pending == "function" && !params { emit("error.expected-parameters", i, i); }
-                    ? kind == "class" && pending == "function" { emit("error.expected-semicolon", i, i); }
                     node = pending;
                     pending = "";
                 }

@@ -42,7 +42,7 @@ fn label(code: str) -> str {
     ? code == "error.unclosed-literal" { return "Unclosed literal"; }
     ? code == "error.unexpected-closer" { return "Unexpected closing delimiter"; }
     ? code == "error.expected-name" { return "Expected a declaration name"; }
-    ? code == "error.expected-semicolon" { return "Expected ';' after class method signature"; }
+    ? code == "error.expected-semicolon" { return "Expected ';' or a class method body"; }
     ? code == "error.expected-body" { return "Expected a declaration body"; }
     ? code == "error.expected-parameters" { return "Expected function parameters"; }
     ? code == "error.nesting-limit" { return "Nesting limit exceeded"; }
