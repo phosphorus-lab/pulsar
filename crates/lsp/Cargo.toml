@@ -1,0 +1,11 @@
+[package]
+name = "vita-lsp"
+version = "0.0.1"
+edition = "2024"
+description = "Pulsar semantic language server for Vita"
+publish = false
+
+[dependencies]
+serde_json = "1"
+url = "2"
+vita = { path = "../../../vita" }

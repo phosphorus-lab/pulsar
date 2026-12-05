@@ -1,6 +1,6 @@
 # Pulsar
 
-Pulsar is an editor-oriented syntax reader for Vita, written in Vita. Its first release finds declarations and parses nested syntax even while a file is being edited. The reusable parser lives in the `syntax` planet. The CLI and the language server use the same syntax planet.
+Pulsar provides editor support for Vita. Its syntax reader is written in Vita and its semantic language server calls the Vita compiler from Rust. Its first release finds declarations and parses nested syntax even while a file is being edited. The reusable parser lives in the `syntax` planet. The CLI and the language server use the same syntax planet.
 
 ## Run
 
@@ -27,13 +27,24 @@ Run `pulsar lsp` as a stdio language server. The server publishes structural dia
 
 Pulsar advertises full-document synchronization and UTF-16 positions. It analyzes each accepted document version once. Multiple symbol requests reuse the stored result. The language server runs entirely in Vita. Building it requires a `vitac` with per-function lowering depth accounting.
 
+### Semantic language server
+
+The Rust crate in `crates/lsp` builds `vita-lsp`. It uses the compiler library from the [Vita checkout](https://github.com/phosphorus-lab/vita) at `../vita`. Keep the two checkouts side by side. From the Pulsar root, run:
+
+```sh
+cargo build --locked --release -p vita-lsp
+cargo test --locked -p vita-lsp
+```
+
+Start `target/release/vita-lsp` over stdio to get compiler diagnostics, hover and Go to Definition. Open files and their unsaved imports are checked together. A generic expression with conflicting types across specializations has no single hover type.
+
 ### Visual Studio Code
 
-Install the Linux x64 VSIX with **Extensions → … → Install from VSIX…**. Open a `.vita` file to see syntax highlighting, Problems and Outline. Hover over variables and functions to see types, signatures and declaration comments. F12 opens the declaration, including functions imported from another file. The VSIX bundles Pulsar and the Vita compiler’s semantic service (`vita-lsp`), which reports type and name errors in Problems. See the [extension README](editors/vscode/README.md) for packaging and configuration.
+Install the Linux x64 VSIX with **Extensions → … → Install from VSIX…**. Open a `.vita` file to see syntax highlighting, Problems and Outline. Hover over variables and functions to see types, signatures and declaration comments. F12 opens the declaration, including functions imported from another file. The VSIX bundles Pulsar and the semantic language server (`vita-lsp`), which reports type and name errors in Problems. See the [extension README](editors/vscode/README.md) for packaging and configuration.
 
 ### Neovim
 
-For Neovim 0.11 or newer, put the Pulsar checkout on the runtime path and enable the supplied configuration. For example, with a release build in the checkout:
+For Neovim 0.11 or newer, put the Pulsar checkout on the runtime path and enable the supplied configuration. For example, with both release binaries built in the checkout:
 
 ```lua
 local pulsar = vim.fn.expand("~/src/pulsar") -- path to your checkout
@@ -41,6 +52,8 @@ vim.opt.runtimepath:prepend(pulsar)
 vim.filetype.add({ extension = { vita = "vita" } })
 vim.lsp.config("pulsar", { cmd = { pulsar .. "/build/release/pulsar", "lsp" } })
 vim.lsp.enable("pulsar")
+vim.lsp.config("vita_lsp", { cmd = { pulsar .. "/target/release/vita-lsp" }, filetypes = { "vita" } })
+vim.lsp.enable("vita_lsp")
 ```
 
 Open a `.vita` buffer and run `:lua vim.lsp.buf.document_symbol()` to browse declarations.
@@ -51,7 +64,7 @@ Open a `.vita` buffer and run `:lua vim.lsp.buf.document_symbol()` to browse dec
 
 The lexer reads source bytes directly. The parser streams events without building a token vector or copying identifier text. In outline mode it skips plain identifiers and trivia in batches. In detailed mode, a declaration event with a nonempty range identifies the name and a zero-width event opens the body. A caller can retain the ranges it needs. Recursion is bounded to 128 nested groups. Overflow produces a diagnostic and switches to an iterative scan.
 
-This version provides structural syntax and declaration lookup. Expression precedence, semantic name resolution, type inference and incremental text synchronization are future work.
+The Vita syntax reader provides structural syntax and declaration lookup. The separate compiler-backed server supplies semantic name resolution and type information. Both servers currently use full-document synchronization.
 
 ## Verify
 
