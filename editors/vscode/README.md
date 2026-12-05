@@ -2,6 +2,8 @@
 
 Open a `.vita` file to highlight Vita syntax, see syntax and compiler diagnostics in Problems and browse declarations in Outline. Hover over a variable or parameter to see its type, or over a function to see its signature and documentation. Press **F12** or **Ctrl+Click** a name to open its declaration. This also works for functions imported from other files and from bundled standard-library planets. On a type mismatch or an unknown name, Problems shows the compiler diagnostic from `vitac`. Editing an open imported module refreshes the analysis of its callers. Unsaved documents work too. Use **Change Language Mode → Vita** for a new untitled buffer.
 
+On Linux, press **Ctrl+/** to toggle `//` on the current line or all selected lines. The physical slash key next to the right Shift key works with both English and Thai layouts.
+
 The Linux x64 VSIX includes both Pulsar (syntax and Outline) and Pulsar’s compiler-backed semantic service, `pulsar-lsp` (types and names). To use another Pulsar build, set `pulsar.serverPath` to its absolute path in User Settings and reload the window. In Remote SSH, configure the path on the remote host.
 
 ## Build from source

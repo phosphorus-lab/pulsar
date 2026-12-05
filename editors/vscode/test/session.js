@@ -43,6 +43,16 @@ async function run() {
     await until(() => diagnostics().some(d => d.code === 'error.expected-)'), 'Pulsar diagnostics');
     assert.equal(vscode.extensions.getExtension('phosphorus-lab.vita-pulsar').isActive, true);
     await until(async () => (await names(doc.uri)).includes('broken'), 'Outline on incomplete file');
+    const lines = '    first();\n    second();';
+    await replaceBuffer(editor, lines);
+    for (const endLine of [0, 1]) {
+        editor.selection = new vscode.Selection(0, 4, endLine, endLine ? 13 : 4);
+        await vscode.commands.executeCommand('editor.action.commentLine');
+        const expected = endLine ? '    // first();\n    // second();' : '    // first();\n    second();';
+        assert.equal(doc.getText(), expected);
+        await vscode.commands.executeCommand('editor.action.commentLine');
+        assert.equal(doc.getText(), lines);
+    }
     await replaceBuffer(editor, '// 🌒\nfn edited(){}');
     assert.ok(doc.isDirty);
     await until(() => diagnostics().length === 0, 'diagnostics clearing on unsaved edit');

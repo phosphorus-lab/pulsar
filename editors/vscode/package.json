@@ -3,7 +3,7 @@
   "displayName": "Pulsar",
   "description": "Vita syntax highlighting, compiler diagnostics, symbol hovers, Go to Definition and document symbols.",
   "publisher": "phosphorus-lab",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -20,6 +20,11 @@
       "aliases": ["Vita", "vita"],
       "extensions": [".vita"],
       "configuration": "./language-configuration.json"
+    }],
+    "keybindings": [{
+      "key": "ctrl+[Slash]",
+      "command": "editor.action.commentLine",
+      "when": "isLinux && editorTextFocus && !editorReadonly && editorLangId == vita"
     }],
     "grammars": [{
       "language": "vita",
