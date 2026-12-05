@@ -3,7 +3,7 @@
   "displayName": "Vita (Pulsar)",
   "description": "Vita syntax highlighting, compiler diagnostics, symbol hovers, Go to Definition and document symbols.",
   "publisher": "phosphorus-lab",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",

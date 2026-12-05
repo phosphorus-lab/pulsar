@@ -86,6 +86,13 @@ async function run() {
     await until(async () => (await names(untitled.uri)).includes('scratch'), 'untitled buffer');
     await replaceBuffer(scratchEditor, '$flag: i32 = true;');
     await until(() => compilerDiagnostics(untitled).some(d => d.message.includes('expected i32')), 'untitled compiler check');
+    const mem = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, 'planets/mem/src/lib.vita'));
+    const memEditor = await vscode.window.showTextDocument(mem);
+    const memSource = mem.getText();
+    await replaceBuffer(memEditor, memSource + '\nfn typo() { missing_name }');
+    await until(() => compilerDiagnostics(mem).some(d => d.message.includes('missing_name')), 'checkout planet resolves its private import');
+    await replaceBuffer(memEditor, memSource);
+    await until(() => compilerDiagnostics(mem).length === 0, 'clean checkout planet diagnostics');
     const bootstrap = await vscode.workspace.openTextDocument(
         vscode.Uri.joinPath(root, 'runtime', 'bootstrap', 'host_services.vita'));
     const runtimeEditor = await vscode.window.showTextDocument(bootstrap);

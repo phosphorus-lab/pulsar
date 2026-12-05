@@ -14,6 +14,20 @@ fn fill_entropy(address: usize, length: usize) -> i64 {
     count
 }
 VITA
+mkdir -p "$work/workspace/planets/mem/src"
+cat > "$work/workspace/venus.toml" <<'TOML'
+[workspace.members]
+mem = "planets/mem"
+TOML
+cat > "$work/workspace/planets/mem/venus.toml" <<'TOML'
+[project]
+namespace = "stdlib"
+name = "mem"
+TOML
+cat > "$work/workspace/planets/mem/src/lib.vita" <<'VITA'
+#stdlib::storage;
+@fn clone(value) { storage::clone(value) }
+VITA
 cat > "$work/workspace/helpers.vita" <<'VITA'
 // Adds a delta.
 @fn add(x: i32, n: i32) -> i32 { x + n }
