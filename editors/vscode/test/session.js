@@ -59,6 +59,16 @@ async function run() {
     await until(async () => (await names(untitled.uri)).includes('scratch'), 'untitled buffer');
     await replaceBuffer(scratchEditor, '$flag: i32 = true;');
     await until(() => compilerDiagnostics(untitled).some(d => d.message.includes('expected i32')), 'untitled compiler check');
+    const bootstrap = await vscode.workspace.openTextDocument(
+        vscode.Uri.joinPath(root, 'runtime', 'bootstrap', 'host_services.vita'));
+    const runtimeEditor = await vscode.window.showTextDocument(bootstrap);
+    const original = bootstrap.getText();
+    await until(async () => (await hoveredType(bootstrap, 'count')).includes('i64'), 'inferred entropy_read result');
+    assert.deepEqual(compilerDiagnostics(bootstrap), []);
+    await replaceBuffer(runtimeEditor, original.replace('entropy_read', 'entropy_typo'));
+    await until(() => compilerDiagnostics(bootstrap).some(d => d.message.includes('entropy_typo')), 'invalid bootstrap call');
+    await replaceBuffer(runtimeEditor, original);
+    await until(() => compilerDiagnostics(bootstrap).length === 0, 'bootstrap diagnostic clearing');
     await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(root, 'passed'), Buffer.from('ok'));
     console.log('Verified .vita detection, diagnostics, unsaved edits, Outline, compiler diagnostics, inferred types and untitled buffers.');
 }

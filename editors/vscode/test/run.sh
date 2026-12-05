@@ -6,7 +6,14 @@ version=$(node -p 'require("./package.json").version')
 vsix="${1:-$ext/../../build/vita-pulsar-$version-linux-x64.vsix}"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-mkdir "$work/workspace"
+mkdir -p "$work/workspace/crates/codegen/src" "$work/workspace/runtime/bootstrap"
+touch "$work/workspace/crates/codegen/src/bootstrap.rs"
+cat > "$work/workspace/runtime/bootstrap/host_services.vita" <<'VITA'
+fn fill_entropy(address: usize, length: usize) -> i64 {
+    $count = entropy_read(address, length);
+    count
+}
+VITA
 echo 'fn broken(){ call(' > "$work/workspace/example.vita"
 code --user-data-dir "$work/profile" --extensions-dir "$work/extensions" --install-extension "$vsix"
 code --wait --user-data-dir "$work/profile" --extensions-dir "$work/extensions" \
