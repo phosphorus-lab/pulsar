@@ -7,13 +7,13 @@ case "$(uname -sm)" in
     "Linux x86_64") target=linux-x64 ;;
     *) echo "Packaging currently requires an x86-64 Linux build of Pulsar." >&2; exit 1 ;;
 esac
-analyzer=${VITA_LSP:-"$root/target/release/vita-lsp"}
+analyzer=${PULSAR_LSP:-${VITA_LSP:-"$root/target/release/pulsar-lsp"}}
 if [ ! -x "$analyzer" ]; then
-    echo "Run cargo build --release -p vita-lsp in the Pulsar checkout or set VITA_LSP to the release executable." >&2
+    echo "Run cargo build --release -p pulsar-lsp in the Pulsar checkout or set PULSAR_LSP to the release executable." >&2
     exit 1
 fi
 install -Dm755 "$root/build/release/pulsar" bin/pulsar
-install -Dm755 "$analyzer" bin/vita-lsp
+install -Dm755 "$analyzer" bin/pulsar-lsp
 stdlib=${VITA_STDLIB:-"$root/../vita/planets"}
 if [ ! -d "$stdlib" ]; then
     echo "Set VITA_STDLIB to the matching Vita standard-library planets directory." >&2

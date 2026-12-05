@@ -22,7 +22,7 @@ fn change(uri: &str, text: &str, version: i64) -> Value {
 }
 
 fn session(messages: Vec<Value>) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_vita-lsp"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_pulsar-lsp"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -94,6 +94,7 @@ fn live_imports_diagnostics_and_utf16_hover() {
             .find(|m| m.get("id") == Some(&json!(id)))
             .unwrap()["result"]
     };
+    assert_eq!(response(1)["serverInfo"]["name"], "Pulsar");
     assert_eq!(response(2)["contents"]["value"], "$score: i64");
     assert_eq!(
         response(2)["range"],

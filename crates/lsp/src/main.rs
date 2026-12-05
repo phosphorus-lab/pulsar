@@ -87,7 +87,7 @@ impl Server {
                             "definitionProvider": true
                         },
                         "serverInfo": {
-                            "name": "vita-lsp",
+                            "name": "Pulsar",
                             "version": env!("CARGO_PKG_VERSION")
                         }
                     }),
@@ -195,7 +195,7 @@ fn main() -> ExitCode {
     match Server::default().run(io::stdin().lock(), io::stdout().lock()) {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("vita-lsp: {error}");
+            eprintln!("pulsar-lsp: {error}");
             ExitCode::FAILURE
         }
     }

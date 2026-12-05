@@ -2,3 +2,8 @@ test/**
 package.sh
 package-lock.json
 **/.gitignore
+
+# Only ship the current launchers when repackaging an existing build directory.
+bin/*
+!bin/pulsar
+!bin/pulsar-lsp

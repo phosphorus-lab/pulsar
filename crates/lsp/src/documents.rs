@@ -52,7 +52,7 @@ impl Documents {
                 // An analysis identity only. No temporary file is created or saved.
                 self.next_scratch += 1;
                 std::env::temp_dir()
-                    .join(format!("vita-lsp-{}", std::process::id()))
+                    .join(format!("pulsar-lsp-{}", std::process::id()))
                     .join(format!("untitled-{}.vita", self.next_scratch))
             }
             _ => return vec![],
