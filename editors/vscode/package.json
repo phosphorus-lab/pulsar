@@ -1,0 +1,47 @@
+{
+  "name": "vita-pulsar",
+  "displayName": "Vita (Pulsar)",
+  "description": "Vita syntax highlighting, live diagnostics and document symbols powered by Pulsar.",
+  "publisher": "phosphorus-lab",
+  "version": "0.0.1",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/phosphorus-lab/pulsar.git",
+    "directory": "editors/vscode"
+  },
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Programming Languages"],
+  "extensionKind": ["workspace"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [{
+      "id": "vita",
+      "aliases": ["Vita", "vita"],
+      "extensions": [".vita"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "vita",
+      "scopeName": "source.vita",
+      "path": "./syntaxes/vita.tmLanguage.json"
+    }],
+    "configuration": {
+      "title": "Pulsar",
+      "properties": {
+        "pulsar.serverPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to a Pulsar executable on the extension host. Leave empty to use the bundled server. Reload the window after changing this setting."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "sh package.sh"
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  }
+}

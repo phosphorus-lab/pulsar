@@ -1,0 +1,6 @@
+{
+  "name": "pulsar-test-host",
+  "publisher": "local",
+  "version": "0.0.0",
+  "engines": { "vscode": "^1.82.0" }
+}

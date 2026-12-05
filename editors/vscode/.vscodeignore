@@ -1,0 +1,4 @@
+test/**
+package.sh
+package-lock.json
+**/.gitignore

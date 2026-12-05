@@ -1,0 +1,107 @@
+{
+  "name": "Vita",
+  "scopeName": "source.vita",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.vita",
+      "begin": "//",
+      "end": "$"
+    },
+    {
+      "name": "string.quoted.double.vita",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.vita",
+      "begin": "'",
+      "end": "'|$",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    {
+      "match": "\\b(fn)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.function.vita"
+        },
+        "3": {
+          "name": "entity.name.function.vita"
+        }
+      }
+    },
+    {
+      "match": "\\b(struct|enum|impl)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "storage.type.vita"
+        },
+        "3": {
+          "name": "entity.name.type.vita"
+        }
+      }
+    },
+    {
+      "name": "storage.type.vita",
+      "match": "\\b(fn|struct|enum|impl)\\b"
+    },
+    {
+      "name": "storage.type.primitive.vita",
+      "match": "\\b(i32|i64|i128|u32|u64|usize|f32|f64|f128|bool|char|str)\\b"
+    },
+    {
+      "name": "keyword.control.vita",
+      "match": "\\b(return|break|continue)\\b|!\\?|=>|\\?"
+    },
+    {
+      "name": "constant.language.boolean.vita",
+      "match": "\\b(true|false)\\b"
+    },
+    {
+      "name": "constant.numeric.vita",
+      "match": "\\b[0-9][0-9_]*(?:\\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?(?:i(?:32|64|128)|u(?:32|64|size)|f(?:32|64|128))?\\b"
+    },
+    {
+      "name": "keyword.control.import.vita",
+      "match": "#"
+    },
+    {
+      "name": "storage.modifier.public.vita",
+      "match": "@"
+    },
+    {
+      "name": "punctuation.definition.variable.vita",
+      "match": "\\$"
+    },
+    {
+      "name": "entity.name.namespace.vita",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*::)"
+    },
+    {
+      "name": "entity.name.function.vita",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    },
+    {
+      "name": "entity.name.type.vita",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    {
+      "name": "keyword.operator.vita",
+      "match": "::|\\.\\.|->|&&|\\|\\||[-+*/%!=<>]=?|[&|]"
+    }
+  ],
+  "repository": {
+    "escape": {
+      "name": "constant.character.escape.vita",
+      "match": "\\\\[nrt0\\\\'\"]"
+    }
+  }
+}

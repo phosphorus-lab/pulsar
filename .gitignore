@@ -2,3 +2,5 @@
 /.venus/
 /planets/*/build/
 /planets/*/.venus/
+/editors/vscode/bin/
+/editors/vscode/node_modules/

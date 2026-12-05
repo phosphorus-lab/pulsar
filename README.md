@@ -27,6 +27,12 @@ Run `pulsar lsp` as a stdio language server. The server publishes structural dia
 
 Pulsar advertises full-document synchronization and UTF-16 positions. It analyzes each accepted document version once. Multiple symbol requests reuse the stored result. The language server runs entirely in Vita. Building it requires a `vitac` with per-function lowering depth accounting.
 
+### Visual Studio Code
+
+Install the Linux x64 VSIX with **Extensions → … → Install from VSIX…**. Open a `.vita` file to see syntax highlighting, Problems and Outline. The package includes the Pulsar binary. See the [extension README](editors/vscode/README.md) for packaging and configuration.
+
+### Neovim
+
 For Neovim 0.11 or newer, put the Pulsar checkout on the runtime path and enable the supplied configuration. For example, with a release build in the checkout:
 
 ```lua
