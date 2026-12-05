@@ -49,6 +49,13 @@ async function run() {
     await until(async () => (await names(doc.uri)).includes('edited'), 'updated Outline');
     await replaceBuffer(editor, '$score: i32 = false;');
     await until(() => compilerDiagnostics(doc).some(d => d.message.includes('expected i32')), 'compiler type mismatch');
+    await replaceBuffer(editor, 'class Animal { fn speak(); }\nclass Living { fn speak(); }');
+    await until(async () => {
+        const outline = await names(doc.uri);
+        return outline.includes('Animal') && outline.includes('Living') &&
+            outline.filter(name => name === 'speak').length === 2;
+    }, 'class and method Outline');
+    await until(() => vscode.languages.getDiagnostics(doc.uri).length === 0, 'clean class declarations');
     await replaceBuffer(editor, 'print(missingName);');
     await until(() => compilerDiagnostics(doc).some(d => d.message.includes('missingName')), 'unresolved binding');
     await replaceBuffer(editor, '$score = 12i64; print(score);');

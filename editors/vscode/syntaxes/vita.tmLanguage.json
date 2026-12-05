@@ -39,7 +39,7 @@
       }
     },
     {
-      "match": "\\b(struct|enum|impl)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(class|struct|enum|impl)(\\s+)([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
         "1": {
           "name": "storage.type.vita"
@@ -51,7 +51,7 @@
     },
     {
       "name": "storage.type.vita",
-      "match": "\\b(fn|struct|enum|impl)\\b"
+      "match": "\\b(fn|class|struct|enum|impl)\\b"
     },
     {
       "name": "storage.type.primitive.vita",

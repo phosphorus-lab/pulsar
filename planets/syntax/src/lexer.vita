@@ -20,6 +20,7 @@ fn name_end(s: str, at: usize) -> usize {
         !? name_start(b) {
             $end = name_end(s, i);
             $len = end - i;
+            ? b == 99 && len == 5 { return i; }
             ? b == 102 && len == 2 || b == 115 && len == 6 { return i; }
             ? (b == 101 || b == 105) && len == 4 { return i; }
             i = end;

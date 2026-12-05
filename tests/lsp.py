@@ -56,6 +56,16 @@ def symbols(uri, ident):
 
 
 class LspTests(unittest.TestCase):
+    def test_class_signatures(self):
+        source = "class Animal { fn speak(); }\n@class Living { fn speak(); }"
+        replies = session(INIT, opened(URI, source), symbols(URI, 1),
+                          changed(2, [{"text": "class Animal { fn speak() }"}]), *END)
+        self.assertEqual(replies[1]["params"]["diagnostics"], [])
+        self.assertEqual([(s["name"], s["kind"]) for s in replies[2]["result"]],
+                         [("Animal", 5), ("speak", 6), ("Living", 5), ("speak", 6)])
+        self.assertEqual([d["code"] for d in replies[3]["params"]["diagnostics"]],
+                         ["error.expected-semicolon"])
+
     def test_live_documents(self):
         source = '"ก🌕" ; fn hello(){ counter.add('
         for ascii_wire in [True, False]:

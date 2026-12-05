@@ -14,6 +14,7 @@ fn word(s: str, at: usize, spelling: str) -> bool {
 }
 
 fn item(s: str, at: usize, b: usize) -> str {
+    ? b == 99 && word(s, at, "class") { return "class"; }
     ? b == 102 && word(s, at, "fn") { return "function"; }
     ? b == 115 && word(s, at, "struct") { return "struct"; }
     ? b == 101 && word(s, at, "enum") { return "enum"; }
@@ -53,6 +54,11 @@ fn looks_like_decl(s: str, at: usize) -> bool {
     i < s.byte_len() && lexer::name_start(s.byte_at(i))
 }
 
+fn missing_end(kind: str, pending: str) -> str {
+    ? kind == "class" && pending == "function" { return "error.expected-semicolon"; }
+    "error.expected-body"
+}
+
 fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kind: str, detailed: bool, emit) -> usize {
     $i = start;
     $pending = "";
@@ -66,16 +72,17 @@ fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kin
         }
         $b = s.byte_at(i);
         $decl = "";
-        ? b == 102 || b == 115 || b == 101 || b == 105 { decl = item(s, i, b); }
+        ? b == 99 || b == 102 || b == 115 || b == 101 || b == 105 { decl = item(s, i, b); }
         ? pending != "" && !named { decl = ""; }
+        $class_method = kind == "class" && decl == "function";
         ? decl != "" && close != 0 && kind != "impl" && !looks_like_decl(s, i) { decl = ""; }
         // A declaration cannot begin inside an unfinished argument list or function body.
-        ? decl != "" && close != 0 && kind != "impl" {
+        ? decl != "" && close != 0 && kind != "impl" && !class_method {
             emit(expected(close), i, i);
             return i;
         }
         ? decl != "" || b == 41 || b == 93 || b == 125 {
-            ? pending != "" { emit("error.expected-body", i, i); pending = ""; }
+            ? pending != "" { emit(missing_end(kind, pending), i, i); pending = ""; }
         }
         ? b == 41 || b == 93 || b == 125 {
             ? b == close { return lexer::token(s, i, detailed, emit); }
@@ -99,6 +106,7 @@ fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kin
                 node = "block";
                 ? pending != "" {
                     ? pending == "function" && !params { emit("error.expected-parameters", i, i); }
+                    ? kind == "class" && pending == "function" { emit("error.expected-semicolon", i, i); }
                     node = pending;
                     pending = "";
                 }
@@ -128,14 +136,20 @@ fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kin
                     ? b == 114 && word(s, from, "return") { after_value = false; }
                 }
             }
+            ? kind == "class" && pending == "function" && b == 59 {
+                ? !named { emit("error.expected-name", from, from); }
+                !? !params { emit("error.expected-parameters", from, from); }
+                pending = "";
+            }
             ? kind == "item" && b == 59 && pending == "" { return i; }
             ? pending != "" && !named && lexer::name_start(b) {
-                emit(pending, from, i);
+                $symbol = kind == "class" && pending == "function" ? { "method" }! { pending };
+                emit(symbol, from, i);
                 named = true;
             }
         }
     }
-    ? pending != "" { emit("error.expected-body", i, i); }
+    ? pending != "" { emit(missing_end(kind, pending), i, i); }
     ? close != 0 { emit(expected(close), i, i); }
     i
 }

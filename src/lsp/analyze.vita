@@ -41,6 +41,7 @@ fn label(code: str) -> str {
     ? code == "error.unclosed-literal" { return "Unclosed literal"; }
     ? code == "error.unexpected-closer" { return "Unexpected closing delimiter"; }
     ? code == "error.expected-name" { return "Expected a declaration name"; }
+    ? code == "error.expected-semicolon" { return "Expected ';' after class method signature"; }
     ? code == "error.expected-body" { return "Expected a declaration body"; }
     ? code == "error.expected-parameters" { return "Expected function parameters"; }
     ? code == "error.nesting-limit" { return "Nesting limit exceeded"; }
@@ -50,6 +51,8 @@ fn label(code: str) -> str {
 }
 fn symbol_kind(kind: str) -> i32 {
     ? kind == "function" { return 12; }
+    ? kind == "class" { return 5; }
+    ? kind == "method" { return 6; }
     ? kind == "struct" { return 23; }
     ? kind == "enum" { return 10; }
     3

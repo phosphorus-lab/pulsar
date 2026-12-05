@@ -14,7 +14,7 @@ build/release/pulsar tree src/main.vita
 build/release/pulsar item src/main.vita 0
 ```
 
-- `symbols` prints functions, methods, structs, enums and impl targets with their UTF-8 byte ranges.
+- `symbols` prints functions, methods, classes, structs, enums and impl targets with their UTF-8 byte ranges.
 - `check` reports lexical errors, unmatched delimiters and incomplete declaration headers. Use `vitac check` for the full language grammar and type checking.
 - `tree` streams token ranges, declaration names, group starts and matching ends. Tokens include whitespace and comments. Concatenating their slices reproduces the input exactly.
 - `item` reads a single top-level item from a known start offset, including any leading trivia. Its final `end` offset can be used to resume. When extending this to a document cache, an edit that merges items can require reparsing subsequent items until their boundaries agree.
