@@ -57,7 +57,7 @@ async function run() {
     await replaceBuffer(editor, '$score = i32::parse("95").unwrap(); print(score);');
     await until(async () => (await hoveredType(doc, 'score')).includes('i32'), 'unwrapped Result payload type');
     assert.deepEqual(compilerDiagnostics(doc), []);
-    const helpers = vscode.Uri.joinPath(root, 'helpers.vita');
+    const helpers = vscode.Uri.joinPath(root, 'planets', 'helpers', 'lib.vita');
     const definition = async (word, expectedUri, expectedName) => {
         const offset = doc.getText().lastIndexOf(word);
         assert.notEqual(offset, -1);

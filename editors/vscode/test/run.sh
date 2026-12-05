@@ -16,6 +16,12 @@ fn fill_entropy(address: usize, length: usize) -> i64 {
 VITA
 mkdir -p "$work/workspace/planets/mem/src"
 cat > "$work/workspace/venus.toml" <<'TOML'
+[project]
+name = "editor"
+[target.editor]
+entry = "example.vita"
+[dependencies]
+helpers = "planets/helpers"
 [workspace.members]
 mem = "planets/mem"
 TOML
@@ -28,7 +34,13 @@ cat > "$work/workspace/planets/mem/src/lib.vita" <<'VITA'
 #stdlib::storage;
 @fn clone(value) { storage::clone(value) }
 VITA
-cat > "$work/workspace/helpers.vita" <<'VITA'
+mkdir -p "$work/workspace/planets/helpers"
+cat > "$work/workspace/planets/helpers/venus.toml" <<'TOML'
+[project]
+name = "helpers"
+[lib]
+TOML
+cat > "$work/workspace/planets/helpers/lib.vita" <<'VITA'
 // Adds a delta.
 @fn add(x: i32, n: i32) -> i32 { x + n }
 VITA
