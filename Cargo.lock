@@ -169,6 +169,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulsar-lsp"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "url",
+ "vita",
+]
+
+[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -302,7 +311,6 @@ version = "0.0.1"
 dependencies = [
  "vita-codegen",
  "vita-core",
- "vita-foundation",
  "vita-parser",
 ]
 
@@ -311,29 +319,12 @@ name = "vita-codegen"
 version = "0.0.1"
 dependencies = [
  "vita-core",
- "vita-foundation",
+ "vita-parser",
 ]
 
 [[package]]
 name = "vita-core"
 version = "0.0.1"
-
-[[package]]
-name = "vita-foundation"
-version = "0.0.1"
-dependencies = [
- "vita-core",
- "vita-parser",
-]
-
-[[package]]
-name = "pulsar-lsp"
-version = "0.0.1"
-dependencies = [
- "serde_json",
- "url",
- "vita",
-]
 
 [[package]]
 name = "vita-parser"
