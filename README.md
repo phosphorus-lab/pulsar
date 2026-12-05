@@ -1,6 +1,6 @@
 # Pulsar
 
-Pulsar is an editor-oriented syntax reader for Vita, written in Vita. Its first release finds declarations and parses nested syntax even while a file is being edited. The reusable parser lives in the `syntax` planet. The CLI is its first consumer.
+Pulsar is an editor-oriented syntax reader for Vita, written in Vita. Its first release finds declarations and parses nested syntax even while a file is being edited. The reusable parser lives in the `syntax` planet. The CLI and the language server use the same syntax planet.
 
 ## Run
 
@@ -21,21 +21,42 @@ build/release/pulsar item src/main.vita 0
 
 Diagnostics go to stderr. Exit status is 0 on success, 1 for syntax diagnostics and 2 for invalid CLI arguments or a missing input file.
 
+## Editor integration
+
+Run `pulsar lsp` as a stdio language server. The server publishes structural diagnostics for open buffers and answers `textDocument/documentSymbol` from the most recent analysis. Unsaved files and edits are supported. Closing a document clears its diagnostics and cached symbols.
+
+Pulsar advertises full-document synchronization and UTF-16 positions. It analyzes each accepted document version once. Multiple symbol requests reuse the stored result. The language server runs entirely in Vita. Building it requires a `vitac` with per-function lowering depth accounting.
+
+For Neovim 0.11 or newer, put the Pulsar checkout on the runtime path and enable the supplied configuration. For example, with a release build in the checkout:
+
+```lua
+local pulsar = vim.fn.expand("~/src/pulsar") -- path to your checkout
+vim.opt.runtimepath:prepend(pulsar)
+vim.filetype.add({ extension = { vita = "vita" } })
+vim.lsp.config("pulsar", { cmd = { pulsar .. "/build/release/pulsar", "lsp" } })
+vim.lsp.enable("pulsar")
+```
+
+Open a `.vita` buffer and run `:lua vim.lsp.buf.document_symbol()` to browse declarations.
+
 ## Parser
 
 `syntax::parse(source, from, one_item, detailed, emit)` returns the exclusive byte offset reached. The callback receives `(kind: str, from: usize, to: usize)`. Pass zero and `one_item = false` for a whole document. A single-item caller must know the top-level start, for example from an earlier scan. UTF-8 offsets are distinct from LSP positions.
 
 The lexer reads source bytes directly. The parser streams events without building a token vector or copying identifier text. In outline mode it skips plain identifiers and trivia in batches. In detailed mode, a declaration event with a nonempty range identifies the name and a zero-width event opens the body. A caller can retain the ranges it needs. Recursion is bounded to 128 nested groups. Overflow produces a diagnostic and switches to an iterative scan.
 
-This version provides structural syntax and declaration lookup. Expression precedence, name resolution, type inference, document caching and the LSP transport are future layers.
+This version provides structural syntax and declaration lookup. Expression precedence, semantic name resolution, type inference and incremental text synchronization are future work.
 
 ## Verify
 
 ```sh
 venus build
 python3 tests/syntax.py
+python3 tests/lsp.py
+nvim --headless -u NONE -l tests/editor.lua
 venus build --release
 PULSAR=build/release/pulsar python3 tests/syntax.py
+PULSAR=build/release/pulsar python3 tests/lsp.py
 python3 tests/bench.py
 ```
 
