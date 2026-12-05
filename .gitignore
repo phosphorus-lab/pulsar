@@ -3,4 +3,5 @@
 /planets/*/build/
 /planets/*/.venus/
 /editors/vscode/bin/
+/editors/vscode/share/
 /editors/vscode/node_modules/

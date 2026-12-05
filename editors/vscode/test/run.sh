@@ -14,6 +14,10 @@ fn fill_entropy(address: usize, length: usize) -> i64 {
     count
 }
 VITA
+cat > "$work/workspace/helpers.vita" <<'VITA'
+// Adds a delta.
+@fn add(x: i32, n: i32) -> i32 { x + n }
+VITA
 echo 'fn broken(){ call(' > "$work/workspace/example.vita"
 code --user-data-dir "$work/profile" --extensions-dir "$work/extensions" --install-extension "$vsix"
 code --wait --user-data-dir "$work/profile" --extensions-dir "$work/extensions" \
@@ -26,4 +30,4 @@ if [ ! -f "$work/workspace/passed" ]; then
     find "$work/profile/logs" -name 'exthost.log' -exec tail -25 {} \;
     exit 1
 fi
-echo 'Verified syntax, Outline, compiler diagnostics and type hover in VS Code.'
+echo 'Verified syntax, Outline, compiler diagnostics and symbol hover and navigation in VS Code.'

@@ -54,6 +54,33 @@ async function run() {
     await replaceBuffer(editor, '$score = 12i64; print(score);');
     await until(() => compilerDiagnostics(doc).length === 0, 'compiler diagnostic clearing');
     await until(async () => (await hoveredType(doc, 'score')).includes('i64'), 'inferred local type');
+    const helpers = vscode.Uri.joinPath(root, 'helpers.vita');
+    const definition = async (word, expectedUri, expectedName) => {
+        const offset = doc.getText().lastIndexOf(word);
+        assert.notEqual(offset, -1);
+        await until(async () => {
+            const results = await vscode.commands.executeCommand('vscode.executeDefinitionProvider',
+                doc.uri, doc.positionAt(offset));
+            for (const result of results || []) {
+                const uri = result.targetUri || result.uri;
+                if (uri.toString() !== expectedUri.toString()) continue;
+                const target = await vscode.workspace.openTextDocument(uri);
+                const range = result.targetSelectionRange || result.range;
+                if (target.getText(range) === expectedName) return true;
+            }
+            return false;
+        }, 'definition of ' + word);
+    };
+    await replaceBuffer(editor, '#helpers;\n$score = 12; print(helpers::add(score, 2));');
+    await until(async () => {
+        const hover = await hoveredType(doc, 'add');
+        return hover.includes('i32') && hover.includes('Adds') && hover.includes('delta');
+    }, 'imported function documentation');
+    await definition('score', doc.uri, 'score');
+    await definition('add', helpers, 'add');
+    await replaceBuffer(editor, '#stdlib::math;\nprint(math::gcd(6u64, 4u64));');
+    const bundled = vscode.extensions.getExtension('phosphorus-lab.vita-pulsar').extensionUri;
+    await definition('gcd', vscode.Uri.joinPath(bundled, 'share/vita/stdlib/math/src/lib.vita'), 'gcd');
     const untitled = await vscode.workspace.openTextDocument({ language: 'vita', content: 'fn scratch(){}' });
     const scratchEditor = await vscode.window.showTextDocument(untitled);
     await until(async () => (await names(untitled.uri)).includes('scratch'), 'untitled buffer');

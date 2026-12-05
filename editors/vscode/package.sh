@@ -14,4 +14,17 @@ if [ ! -x "$analyzer" ]; then
 fi
 install -Dm755 "$root/build/release/pulsar" bin/pulsar
 install -Dm755 "$analyzer" bin/vita-lsp
+stdlib=${VITA_STDLIB:-"$root/../vita/planets"}
+if [ ! -d "$stdlib" ]; then
+    echo "Set VITA_STDLIB to the matching Vita standard-library planets directory." >&2
+    exit 1
+fi
+# Rebuild the generated source bundle so removed modules cannot survive a repack.
+rm -rf -- share/vita/stdlib
+for manifest in "$stdlib"/*/venus.toml; do
+    planet=${manifest%/venus.toml}
+    destination="share/vita/stdlib/${planet##*/}"
+    install -Dm644 "$manifest" "$destination/venus.toml"
+    cp -R -- "$planet/src" "$destination/src"
+done
 vsce package --target "$target" --skip-license -o "$root/build/vita-pulsar-$version-$target.vsix"
