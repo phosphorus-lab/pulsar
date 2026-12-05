@@ -1,0 +1,42 @@
+# Pulsar
+
+Pulsar is an editor-oriented syntax reader for Vita, written in Vita. Its first release finds declarations and parses nested syntax even while a file is being edited. The reusable parser lives in the `syntax` planet. The CLI is its first consumer.
+
+## Run
+
+With Venus on PATH and a Vita compiler available to Venus, run these commands at the repository root.
+
+```sh
+venus build --release
+build/release/pulsar symbols src/main.vita
+build/release/pulsar check src/main.vita
+build/release/pulsar tree src/main.vita
+build/release/pulsar item src/main.vita 0
+```
+
+- `symbols` prints functions, methods, structs, enums and impl targets with their UTF-8 byte ranges.
+- `check` reports lexical errors, unmatched delimiters and incomplete declaration headers. Use `vitac check` for the full language grammar and type checking.
+- `tree` streams token ranges, declaration names, group starts and matching ends. Tokens include whitespace and comments. Concatenating their slices reproduces the input exactly.
+- `item` reads a single top-level item from a known start offset, including any leading trivia. Its final `end` offset can be used to resume. When extending this to a document cache, an edit that merges items can require reparsing subsequent items until their boundaries agree.
+
+Diagnostics go to stderr. Exit status is 0 on success, 1 for syntax diagnostics and 2 for invalid CLI arguments or a missing input file.
+
+## Parser
+
+`syntax::parse(source, from, one_item, detailed, emit)` returns the exclusive byte offset reached. The callback receives `(kind: str, from: usize, to: usize)`. Pass zero and `one_item = false` for a whole document. A single-item caller must know the top-level start, for example from an earlier scan. UTF-8 offsets are distinct from LSP positions.
+
+The lexer reads source bytes directly. The parser streams events without building a token vector or copying identifier text. In outline mode it skips plain identifiers and trivia in batches. In detailed mode, a declaration event with a nonempty range identifies the name and a zero-width event opens the body. A caller can retain the ranges it needs. Recursion is bounded to 128 nested groups. Overflow produces a diagnostic and switches to an iterative scan.
+
+This version provides structural syntax and declaration lookup. Expression precedence, name resolution, type inference, document caching and the LSP transport are future layers.
+
+## Verify
+
+```sh
+venus build
+python3 tests/syntax.py
+venus build --release
+PULSAR=build/release/pulsar python3 tests/syntax.py
+python3 tests/bench.py
+```
+
+The benchmark generates 16,384 functions, warms up once and reports the median of five native CLI invocations. It measures a whole-file outline check and a detailed read of the final function from its known offset. Both timings include process startup and file I/O.

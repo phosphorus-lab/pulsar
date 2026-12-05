@@ -1,0 +1,10 @@
+[project]
+name = "pulsar"
+version = "0.0.1"
+
+[target.pulsar]
+source_dir = "src"
+entry = "main.vita"
+
+[dependencies]
+syntax = "planets/syntax"

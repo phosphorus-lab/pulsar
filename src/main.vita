@@ -1,0 +1,46 @@
+#stdlib::{file, io, process, string};
+#syntax;
+
+fn main() {
+    $mode = process::arg(1);
+    $path = process::arg(2);
+    ? mode == "--help" || mode == "-h" {
+        io::writeln("pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset>");
+        return;
+    }
+    $one = mode == "item";
+    $argc = process::argc();
+    ? (mode != "check" && mode != "tree" && mode != "symbols" && !one) || path == "" ||
+        (one && argc != 4) || (!one && argc != 3) {
+        process::error("usage: pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset>");
+        process::exit(2);
+    }
+    ? !file::is_file(path) { process::error(str::format("cannot read {path}")); process::exit(2); }
+    $from: usize = 0;
+    ? one { from = offset(process::arg(3)); }
+    $source = file::read(path);
+    $errors = 0;
+    $visit = |kind: str, from: usize, to: usize| {
+        ? is_error(kind) {
+            &errors += 1;
+            process::error(str::format("{path}:{from}..{to} {kind}"));
+        } !? mode == "tree" || one { io::writeln(str::format("{kind} {from} {to}")); }
+        !? mode == "symbols" {
+            $name = str::slice(source, from, to);
+            io::writeln(str::format("{kind} {name} {from} {to}"));
+        }
+    };
+    syntax::parse(source, from, one, mode == "tree" || one, visit);
+    ? errors != 0 { process::exit(1); }
+}
+
+fn is_error(kind: str) -> bool {
+    string::starts(kind, "error.")
+}
+
+fn offset(raw: str) -> usize {
+    usize::parse(raw) => {
+        Result::Ok(value) => value,
+        Result::Err(_) => { process::error("expected a nonnegative byte offset"); process::exit(2); 0usize },
+    }
+}
