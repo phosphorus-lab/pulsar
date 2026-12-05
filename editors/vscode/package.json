@@ -1,9 +1,9 @@
 {
   "name": "vita-pulsar",
   "displayName": "Vita (Pulsar)",
-  "description": "Vita syntax highlighting, live diagnostics and document symbols powered by Pulsar.",
+  "description": "Vita syntax highlighting, compiler diagnostics, type hovers and document symbols.",
   "publisher": "phosphorus-lab",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",

@@ -15,7 +15,8 @@ code --wait --user-data-dir "$work/profile" --extensions-dir "$work/extensions" 
     "$work/workspace"
 if [ ! -f "$work/workspace/passed" ]; then
     echo "The extension host did not complete the editor session." >&2
+    if [ -f "$work/workspace/failure" ]; then cat "$work/workspace/failure" >&2; fi
     find "$work/profile/logs" -name 'exthost.log' -exec tail -25 {} \;
     exit 1
 fi
-echo 'Verified syntax highlighting, diagnostics and Outline in VS Code.'
+echo 'Verified syntax, Outline, compiler diagnostics and type hover in VS Code.'

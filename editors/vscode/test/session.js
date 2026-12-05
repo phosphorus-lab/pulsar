@@ -11,6 +11,23 @@ async function until(check, description) {
     throw new Error('Timed out waiting for ' + description);
 }
 
+async function replaceBuffer(editor, text) {
+    const end = editor.document.lineAt(editor.document.lineCount - 1).range.end;
+    assert.ok(await editor.edit(edit => edit.replace(new vscode.Range(new vscode.Position(0, 0), end), text)));
+}
+
+function compilerDiagnostics(document) {
+    return vscode.languages.getDiagnostics(document.uri).filter(d => d.source === 'vitac');
+}
+
+async function hoveredType(document, text) {
+    const offset = document.getText().lastIndexOf(text);
+    assert.notEqual(offset, -1);
+    const results = await vscode.commands.executeCommand(
+        'vscode.executeHoverProvider', document.uri, document.positionAt(offset));
+    return (results || []).flatMap(result => result.contents).map(c => c.value || c).join(' ');
+}
+
 async function run() {
     const root = vscode.workspace.workspaceFolders[0].uri;
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, 'example.vita'));
@@ -26,15 +43,34 @@ async function run() {
     await until(() => diagnostics().some(d => d.code === 'error.expected-)'), 'Pulsar diagnostics');
     assert.equal(vscode.extensions.getExtension('phosphorus-lab.vita-pulsar').isActive, true);
     await until(async () => (await names(doc.uri)).includes('broken'), 'Outline on incomplete file');
-    const last = doc.lineAt(doc.lineCount - 1).range.end;
-    assert.ok(await editor.edit(edit => edit.replace(new vscode.Range(0, 0, last.line, last.character), '// 🌒\nfn edited(){}')));
+    await replaceBuffer(editor, '// 🌒\nfn edited(){}');
     assert.ok(doc.isDirty);
     await until(() => diagnostics().length === 0, 'diagnostics clearing on unsaved edit');
     await until(async () => (await names(doc.uri)).includes('edited'), 'updated Outline');
+    await replaceBuffer(editor, '$score: i32 = false;');
+    await until(() => compilerDiagnostics(doc).some(d => d.message.includes('expected i32')), 'compiler type mismatch');
+    await replaceBuffer(editor, 'print(missingName);');
+    await until(() => compilerDiagnostics(doc).some(d => d.message.includes('missingName')), 'unresolved binding');
+    await replaceBuffer(editor, '$score = 12i64; print(score);');
+    await until(() => compilerDiagnostics(doc).length === 0, 'compiler diagnostic clearing');
+    await until(async () => (await hoveredType(doc, 'score')).includes('i64'), 'inferred local type');
     const untitled = await vscode.workspace.openTextDocument({ language: 'vita', content: 'fn scratch(){}' });
-    await vscode.window.showTextDocument(untitled);
+    const scratchEditor = await vscode.window.showTextDocument(untitled);
     await until(async () => (await names(untitled.uri)).includes('scratch'), 'untitled buffer');
+    await replaceBuffer(scratchEditor, '$flag: i32 = true;');
+    await until(() => compilerDiagnostics(untitled).some(d => d.message.includes('expected i32')), 'untitled compiler check');
     await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(root, 'passed'), Buffer.from('ok'));
-    console.log('Verified .vita detection, diagnostics, unsaved edits, Outline and untitled buffers.');
+    console.log('Verified .vita detection, diagnostics, unsaved edits, Outline, compiler diagnostics, inferred types and untitled buffers.');
 }
-module.exports = { run };
+module.exports.run = async () => {
+    try {
+        await run();
+    } catch (error) {
+        const root = vscode.workspace.workspaceFolders[0].uri;
+        const seen = vscode.languages.getDiagnostics().flatMap(([uri, ds]) =>
+            ds.map(d => ({ uri: uri.toString(), source: d.source, message: d.message })));
+        const details = error.stack + '\n' + JSON.stringify(seen);
+        await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(root, 'failure'), Buffer.from(details));
+        throw error;
+    }
+};

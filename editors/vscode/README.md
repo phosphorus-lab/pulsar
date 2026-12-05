@@ -1,11 +1,11 @@
 # Vita (Pulsar) for Visual Studio Code
 
-Open a `.vita` file to highlight Vita syntax, see structural diagnostics in Problems and browse declarations in Outline. Unsaved documents work too. Use **Change Language Mode → Vita** for a new untitled buffer.
+Open a `.vita` file to highlight Vita syntax, see syntax and compiler diagnostics in Problems and browse declarations in Outline. Hover over a local variable to see its inferred type. On a type mismatch or an unknown name, Problems shows the compiler diagnostic from `vitac`. Editing an open imported module refreshes the analysis of its callers. Unsaved documents work too. Use **Change Language Mode → Vita** for a new untitled buffer.
 
-The Linux x64 VSIX includes the native Pulsar language server. To use another build, set `pulsar.serverPath` to its absolute path in User Settings and reload the window. In Remote SSH, configure the path on the remote host.
+The Linux x64 VSIX includes both Pulsar (syntax and Outline) and the Vita compiler’s semantic service, `vita-lsp` (types and names). To use another Pulsar build, set `pulsar.serverPath` to its absolute path in User Settings and reload the window. In Remote SSH, configure the path on the remote host.
 
 ## Build from source
 
-From the Pulsar repository root, build the server with `venus build --release`. In `editors/vscode`, run `npm ci` and `npm run package` with Node.js, npm and the `vsce` CLI on PATH. The package script writes the installable VSIX under the repository's `build/` directory.
+From the Pulsar repository root, build the server with `venus build --release`. Build the semantic service in the sibling Vita repository with `cargo build --offline --release -p vita-lsp`, or set `VITA_LSP` to an existing native release executable built for the same target. In `editors/vscode`, run `npm ci` and `npm run package` with Node.js, npm and the `vsce` CLI on PATH. The package script writes the installable VSIX under the repository's `build/` directory.
 
 To test the packaged artifact in an isolated VS Code profile, run `sh test/run.sh` in the extension directory. On a headless Linux machine, use `xvfb-run -a sh test/run.sh`. The test opens a Vita file, loads the grammar, requests symbols and edits a buffer without saving it.

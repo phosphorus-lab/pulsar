@@ -29,7 +29,7 @@ Pulsar advertises full-document synchronization and UTF-16 positions. It analyze
 
 ### Visual Studio Code
 
-Install the Linux x64 VSIX with **Extensions → … → Install from VSIX…**. Open a `.vita` file to see syntax highlighting, Problems and Outline. The package includes the Pulsar binary. See the [extension README](editors/vscode/README.md) for packaging and configuration.
+Install the Linux x64 VSIX with **Extensions → … → Install from VSIX…**. Open a `.vita` file to see syntax highlighting, Problems and Outline. Hover over a variable to inspect its inferred type. The VSIX bundles Pulsar and the Vita compiler’s semantic service (`vita-lsp`), which reports type and name errors in Problems. See the [extension README](editors/vscode/README.md) for packaging and configuration.
 
 ### Neovim
 
