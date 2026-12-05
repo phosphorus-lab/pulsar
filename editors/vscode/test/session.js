@@ -94,6 +94,9 @@ async function run() {
             return false;
         }, 'definition of ' + word);
     };
+    await replaceBuffer(editor, '$width = 2usize; $row: [i32; width] = [1, 2]; print(row.len());');
+    await definition('width', doc.uri, 'width');
+    assert.deepEqual(compilerDiagnostics(doc), []);
     await replaceBuffer(editor, '#helpers;\n$score = 12; print(helpers::add(score, 2));');
     await until(async () => {
         const hover = await hoveredType(doc, 'add');
