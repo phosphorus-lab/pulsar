@@ -74,6 +74,9 @@ async function run() {
     await replaceBuffer(editor, '$score = i32::parse("95").unwrap(); print(score);');
     await until(async () => (await hoveredType(doc, 'score')).includes('i32'), 'unwrapped Result payload type');
     assert.deepEqual(compilerDiagnostics(doc), []);
+    await replaceBuffer(editor, '#stdlib::{string, collections};\n$xs: [i32; 3] = [0; 3]; $words = "echo hello".split(" "); $list = collections::List::new(words); $empty = list.is_empty(); print(empty);');
+    await until(async () => (await hoveredType(doc, 'empty')).includes('bool'), 'array repeat and imported class method');
+    assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
     const helpers = vscode.Uri.joinPath(root, 'planets', 'helpers', 'lib.vita');
     const definition = async (word, expectedUri, expectedName) => {
         const offset = doc.getText().lastIndexOf(word);
