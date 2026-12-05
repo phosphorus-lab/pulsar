@@ -1,0 +1,165 @@
+fn digit(b: usize) -> bool { b >= 48 && b <= 57 }
+fn letter(b: usize) -> bool {
+    b >= 65 && b <= 90 || b >= 97 && b <= 122
+}
+@fn name_start(b: usize) -> bool { letter(b) || b == 95 }
+
+fn name_end(s: str, at: usize) -> usize {
+    $i = at + 1;
+    * i < s.byte_len() && (name_start(s.byte_at(i)) || digit(s.byte_at(i))) { i += 1; }
+    i
+}
+
+// Outline scans can advance over complete identifiers and ASCII trivia in batches.
+// Leave possible declaration keywords, punctuation and lexical errors to the parser.
+@fn skip_plain(s: str, at: usize) -> usize {
+    $i = at;
+    * i < s.byte_len() {
+        $b = s.byte_at(i);
+        ? b == 32 || (b >= 9 && b <= 13) { i += 1; }
+        !? name_start(b) {
+            $end = name_end(s, i);
+            $len = end - i;
+            ? b == 102 && len == 2 || b == 115 && len == 6 { return i; }
+            ? (b == 101 || b == 105) && len == 4 { return i; }
+            i = end;
+        } ! { break; }
+    }
+    i
+}
+
+fn digits(s: str, at: usize) -> usize {
+    $i = at;
+    * i < s.byte_len() && (digit(s.byte_at(i)) || s.byte_at(i) == 95) { i += 1; }
+    i
+}
+
+fn number(s: str, at: usize) -> usize {
+    $n = s.byte_len();
+    $i = digits(s, at);
+    ? i + 1 < n && s.byte_at(i) == 46 && digit(s.byte_at(i + 1)) {
+        i = digits(s, i + 1);
+    }
+    ? i < n && (s.byte_at(i) == 101 || s.byte_at(i) == 69) {
+        $exp = i + 1;
+        ? exp < n && (s.byte_at(exp) == 43 || s.byte_at(exp) == 45) { exp += 1; }
+        ? exp < n && digit(s.byte_at(exp)) { i = digits(s, exp); }
+    }
+    * i < n && (letter(s.byte_at(i)) || digit(s.byte_at(i))) { i += 1; }
+    i
+}
+
+fn pair(a: usize, b: usize) -> bool {
+    ? b == 61 {
+        ? a == 61 || a == 33 || a == 60 || a == 62 { return true; }
+        return a == 43 ||
+            a == 45 || a == 42 || a == 47 || a == 37;
+    }
+    ? a == 58 && b == 58 || a == 33 && b == 63 { return true; }
+    ? (a == 61 || a == 45) && b == 62 { return true; }
+        a == 46 && b == 46 || a == 38 && b == 38 || a == 124 && b == 124
+}
+
+// Return the UTF-8 width of White_Space at this byte boundary, or zero.
+@fn space(s: str, i: usize) -> usize {
+    $a = s.byte_at(i);
+    ? a == 32 || a >= 9 && a <= 13 { return 1; }
+    ? a < 194 { return 0; }
+    $b = s.byte_at(i + 1);
+    ? a == 194 && (b == 133 || b == 160) { return 2; }
+    ? a == 225 || a == 226 || a == 227 {
+        $c = s.byte_at(i + 2);
+        ? a == 225 && b == 154 && c == 128 { return 3; }
+        ? a == 227 && b == 128 && c == 128 { return 3; }
+        ? a == 226 && b == 128 {
+            ? c >= 128 && c <= 138 { return 3; }
+            ? c == 168 || c == 169 || c == 175 { return 3; }
+        }
+        ? a == 226 && b == 129 && c == 159 { return 3; }
+    }
+    0
+}
+
+fn scalar_end(s: str, at: usize) -> usize {
+    $i = at + 1;
+    * i < s.byte_len() && s.byte_at(i) >= 128 && s.byte_at(i) < 192 { i += 1; }
+    i
+}
+
+fn allowed_escape(b: usize) -> bool {
+    ? b == 110 || b == 114 { return true; }
+    ? b == 116 || b == 48 { return true; }
+    b == 92 || b == 39 || b == 34
+}
+
+fn quoted(s: str, at: usize, emit) -> usize {
+    $quote = s.byte_at(at);
+    $i = at + 1;
+    $count: usize = 0;
+    * i < s.byte_len() {
+        $b = s.byte_at(i);
+        ? b == quote {
+            ? quote == 39 && count != 1 { emit("error.character-length", at, i + 1); }
+            return i + 1;
+        }
+        ? b == 10 || b == 13 { break; }
+        ? b == 92 {
+            $slash = i;
+            i += 1;
+            ? i == s.byte_len() || s.byte_at(i) == 10 || s.byte_at(i) == 13 { break; }
+            ? !allowed_escape(s.byte_at(i)) { emit("error.escape", slash, scalar_end(s, i)); }
+        }
+        i = scalar_end(s, i);
+        count += 1;
+    }
+    emit("error.unclosed-literal", at, i);
+    i
+}
+
+fn symbol(b: usize) -> bool {
+    ? b == 36 || b == 64 || b == 35 || b == 40 || b == 41 { return true; }
+    ? b == 123 || b == 125 || b == 91 || b == 93 || b == 63 { return true; }
+    ? b == 33 || b == 58 || b == 59 || b == 44 || b == 46 { return true; }
+    ? b == 61 || b == 60 || b == 62 || b == 38 || b == 124 { return true; }
+    ? b == 43 || b == 45 || b == 42 || b == 47 || b == 37 { return true; }
+    false
+}
+
+// Emit one token and return its exclusive end. Caller supplies a valid byte boundary.
+@fn token(s: str, at: usize, detailed: bool, emit) -> usize {
+    $b = s.byte_at(at);
+    $i = at + 1;
+    $kind = "token.symbol";
+    ? name_start(b) {
+        kind = "token.name";
+        i = name_end(s, at);
+    } !? digit(b) {
+        kind = "token.number";
+        i = number(s, at);
+    } !? b == 34 || b == 39 {
+        kind = b == 34 ? { "token.string" }! { "token.char" };
+        i = quoted(s, at, emit);
+    } !? b == 47 && i < s.byte_len() && s.byte_at(i) == 47 {
+        kind = "token.comment";
+        * i < s.byte_len() && s.byte_at(i) != 10 { i += 1; }
+    } !? symbol(b) {
+        ? i < s.byte_len() && pair(b, s.byte_at(i)) { i += 1; }
+    } ! {
+        $width = space(s, at);
+        ? width > 0 {
+            kind = "token.space";
+            i = at + width;
+            * i < s.byte_len() {
+                width = space(s, i);
+                ? width == 0 { break; }
+                i += width;
+            }
+        } ! {
+            kind = "token.unknown";
+            i = scalar_end(s, at);
+            emit("error.character", at, i);
+        }
+    }
+    ? detailed { emit(kind, at, i); }
+    i
+}

@@ -1,0 +1,159 @@
+#lexer;
+
+fn word(s: str, at: usize, spelling: str) -> bool {
+    $end = at + spelling.byte_len();
+    ? end > s.byte_len() { return false; }
+    $i: usize = 0;
+    * i < spelling.byte_len() {
+        ? s.byte_at(at + i) != spelling.byte_at(i) { return false; }
+        i += 1;
+    }
+    ? end == s.byte_len() { return true; }
+    $next = s.byte_at(end);
+    !lexer::name_start(next) && !(next >= 48 && next <= 57)
+}
+
+fn item(s: str, at: usize, b: usize) -> str {
+    ? b == 102 && word(s, at, "fn") { return "function"; }
+    ? b == 115 && word(s, at, "struct") { return "struct"; }
+    ? b == 101 && word(s, at, "enum") { return "enum"; }
+    ? b == 105 && word(s, at, "impl") { return "impl"; }
+    ""
+}
+
+fn expected(close: usize) -> str {
+    ? close == 41 { return "error.expected-)"; }
+    ? close == 93 { return "error.expected-]"; }
+    "error.expected-}"
+}
+
+fn close_bit(close: usize) -> usize {
+    ? close == 41 { return 1; }
+    ? close == 93 { return 2; }
+    ? close == 125 { return 4; }
+    0
+}
+
+fn push_close(mask: usize, close: usize) -> usize {
+    $bit = close_bit(close);
+    ? bit != 0 && mask / bit % 2 == 0 { return mask + bit; }
+    mask
+}
+
+// Contextual names inside expressions (e.g. obj.impl()) stay ordinary names.
+// Recover at a declaration-shaped word when a body or list was left open.
+fn looks_like_decl(s: str, at: usize) -> bool {
+    $i = at;
+    * i < s.byte_len() && lexer::name_start(s.byte_at(i)) { i += 1; }
+    * i < s.byte_len() {
+        $w = lexer::space(s, i);
+        ? w == 0 { break; }
+        i += w;
+    }
+    i < s.byte_len() && lexer::name_start(s.byte_at(i))
+}
+
+fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kind: str, detailed: bool, emit) -> usize {
+    $i = start;
+    $pending = "";
+    $named = false;
+    $params = false;
+    $after_value = false;
+    * i < s.byte_len() {
+        ? !detailed && (named || pending == "") {
+            i = lexer::skip_plain(s, i);
+            ? i == s.byte_len() { break; }
+        }
+        $b = s.byte_at(i);
+        $decl = "";
+        ? b == 102 || b == 115 || b == 101 || b == 105 { decl = item(s, i, b); }
+        ? pending != "" && !named { decl = ""; }
+        ? decl != "" && close != 0 && kind != "impl" && !looks_like_decl(s, i) { decl = ""; }
+        // A declaration cannot begin inside an unfinished argument list or function body.
+        ? decl != "" && close != 0 && kind != "impl" {
+            emit(expected(close), i, i);
+            return i;
+        }
+        ? decl != "" || b == 41 || b == 93 || b == 125 {
+            ? pending != "" { emit("error.expected-body", i, i); pending = ""; }
+        }
+        ? b == 41 || b == 93 || b == 125 {
+            ? b == close { return lexer::token(s, i, detailed, emit); }
+            ? ancestors / close_bit(b) % 2 == 1 { emit(expected(close), i, i); return i; }
+            emit("error.unexpected-closer", i, i + 1);
+            i = lexer::token(s, i, detailed, emit);
+        } !? decl != "" {
+            pending = decl;
+            named = false;
+            params = false;
+            after_value = false;
+            i = lexer::token(s, i, detailed, emit);
+        } !? b == 40 || b == 91 || b == 123 {
+            ? pending != "" && !named { emit("error.expected-name", i, i); named = true; }
+            $item_body = b == 123 && pending != "";
+            $end: usize = 41;
+            $node = after_value ? { "call" }! { "parens" };
+            ? b == 91 { end = 93; node = after_value ? { "index" }! { "brackets" }; }
+            !? b == 123 {
+                end = 125;
+                node = "block";
+                ? pending != "" {
+                    ? pending == "function" && !params { emit("error.expected-parameters", i, i); }
+                    node = pending;
+                    pending = "";
+                }
+            } !? pending == "function" && !params { node = "parameters"; params = true; }
+            ? detailed { emit(node, i, i); }
+            i = lexer::token(s, i, detailed, emit);
+            ? depth >= 128 {
+                emit("error.nesting-limit", i, i);
+                // Iteratively skip the overflow subtree. All its bytes still produce tokens.
+                $level: usize = 1;
+                * i < s.byte_len() && level > 0 {
+                    $raw = s.byte_at(i);
+                    ? raw == 40 || raw == 91 || raw == 123 { level += 1; }
+                    !? raw == 41 || raw == 93 || raw == 125 { level -= 1; }
+                    i = lexer::token(s, i, detailed, emit);
+                }
+            } ! { i = group(s, i, end, depth + 1, push_close(ancestors, close), node, detailed, emit); }
+            ? detailed { emit("end", i, i); }
+            after_value = !item_body;
+            ? kind == "item" && item_body { return i; }
+        } ! {
+            $from = i;
+            i = lexer::token(s, i, detailed, emit);
+            ? detailed && lexer::space(s, from) == 0 {
+                ? !(b == 47 && i > from + 1 && s.byte_at(from + 1) == 47) {
+                    after_value = lexer::name_start(b) || (b >= 48 && b <= 57) || b == 34 || b == 39;
+                    ? b == 114 && word(s, from, "return") { after_value = false; }
+                }
+            }
+            ? kind == "item" && b == 59 && pending == "" { return i; }
+            ? pending != "" && !named && lexer::name_start(b) {
+                emit(pending, from, i);
+                named = true;
+            }
+        }
+    }
+    ? pending != "" { emit("error.expected-body", i, i); }
+    ? close != 0 { emit(expected(close), i, i); }
+    i
+}
+
+// Token events partition the source. Zero-width group/end events delimit syntax nodes.
+// A declaration kind with a nonempty range denotes its name. All ranges are UTF-8 bytes.
+// With one_item, resume at a known top-level boundary and return the next boundary.
+// For whole-document scans, start at zero. A sink can discard all events immediately.
+@fn parse(source: str, from: usize, one_item: bool, detailed: bool, emit) -> usize {
+    $length = source.byte_len();
+    ? from > length { emit("error.invalid-offset", length, length); return length; }
+    ? from < length && source.byte_at(from) >= 128 && source.byte_at(from) < 192 {
+        emit("error.invalid-offset", from, from);
+        return from;
+    }
+    $root = one_item ? { "item" }! { "file" };
+    ? detailed { emit(root, from, from); }
+    $end = group(source, from, 0, 0, 0, root, detailed, emit);
+    ? detailed { emit("end", end, end); }
+    end
+}
