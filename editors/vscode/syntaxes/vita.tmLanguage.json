@@ -2,6 +2,7 @@
   "name": "Vita",
   "scopeName": "source.vita",
   "patterns": [
+    { "include": "#blockComment" },
     {
       "name": "comment.line.double-slash.vita",
       "begin": "//",
@@ -99,6 +100,12 @@
     }
   ],
   "repository": {
+    "blockComment": {
+      "name": "comment.block.vita",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [{ "include": "#blockComment" }]
+    },
     "escape": {
       "name": "constant.character.escape.vita",
       "match": "\\\\[nrt0\\\\'\"]"

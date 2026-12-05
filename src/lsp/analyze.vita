@@ -38,6 +38,7 @@ fn label(code: str) -> str {
     ? code == "error.expected-)" { return "Expected ')'"; }
     ? code == "error.expected-]" { return "Expected ']'"; }
     ? code == "error.expected-}" { return "Expected '}'"; }
+    ? code == "error.unclosed-comment" { return "Unterminated block comment"; }
     ? code == "error.unclosed-literal" { return "Unclosed literal"; }
     ? code == "error.unexpected-closer" { return "Unexpected closing delimiter"; }
     ? code == "error.expected-name" { return "Expected a declaration name"; }

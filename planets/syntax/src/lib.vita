@@ -48,8 +48,11 @@ fn looks_like_decl(s: str, at: usize) -> bool {
     * i < s.byte_len() && lexer::name_start(s.byte_at(i)) { i += 1; }
     * i < s.byte_len() {
         $w = lexer::space(s, i);
-        ? w == 0 { break; }
-        i += w;
+        ? w > 0 { i += w; }
+        !? lexer::starts_comment(s, i) {
+            i = lexer::comment_end(s, i);
+            ? i == 0 { return false; }
+        } ! { break; }
     }
     i < s.byte_len() && lexer::name_start(s.byte_at(i))
 }
@@ -131,7 +134,7 @@ fn group(s: str, start: usize, close: usize, depth: usize, ancestors: usize, kin
             $from = i;
             i = lexer::token(s, i, detailed, emit);
             ? detailed && lexer::space(s, from) == 0 {
-                ? !(b == 47 && i > from + 1 && s.byte_at(from + 1) == 47) {
+                ? !(b == 47 && lexer::starts_comment(s, from)) {
                     after_value = lexer::name_start(b) || (b >= 48 && b <= 57) || b == 34 || b == 39;
                     ? b == 114 && word(s, from, "return") { after_value = false; }
                 }

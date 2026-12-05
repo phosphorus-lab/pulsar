@@ -69,6 +69,21 @@ class SyntaxTests(unittest.TestCase):
                     _, errors = self.run_on(source, mode, status=1)
                     self.assertTrue(any(e.endswith("error." + code) for e in errors))
 
+    def test_block_comments(self):
+        hidden = "/* 🌙\n /* fn fake(){ */ } */"
+        source = f'class Real {{ fn{hidden}name(); }} fn f() {{ f/**/("/*"); }}'
+        lines, _ = self.check_lossless(source)
+        raw = source.encode()
+        spans = self.spans(lines)
+        self.assertEqual([raw[a:b].decode() for k, a, b in spans if k == "token.comment"],
+                         [hidden, "/**/"])
+        self.assertIn("call", [k for k, _, _ in spans])
+        symbols, _ = self.run_on(source, "symbols")
+        self.assertEqual([s.split()[1] for s in symbols], ["Real", "name", "f"])
+        for mode in ["tree", "check"]:
+            _, errors = self.run_on("/* /****/ 🌙", mode, status=1)
+            self.assertTrue(any(":0..2 error.unclosed-comment" in e for e in errors))
+
     def test_outline(self):
         source = "struct Box<T>{value:T}\nenum E { A }\nimpl Box<T>{@fn get(){.value}}"
         lines, _ = self.run_on(source, "symbols")

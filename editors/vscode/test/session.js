@@ -49,10 +49,10 @@ async function run() {
     await until(async () => (await names(doc.uri)).includes('edited'), 'updated Outline');
     await replaceBuffer(editor, '$score: i32 = false;');
     await until(() => compilerDiagnostics(doc).some(d => d.message.includes('expected i32')), 'compiler type mismatch');
-    await replaceBuffer(editor, 'class Animal { fn speak(); }\nclass Living { fn speak(); }');
+    await replaceBuffer(editor, '/* 🌙\n /* nested */ fn ignored() {} */\nclass Animal { fn speak(); }\nclass Living { fn speak(); }');
     await until(async () => {
         const outline = await names(doc.uri);
-        return outline.includes('Animal') && outline.includes('Living') &&
+        return !outline.includes('ignored') && outline.includes('Animal') && outline.includes('Living') &&
             outline.filter(name => name === 'speak').length === 2;
     }, 'class and method Outline');
     await until(() => vscode.languages.getDiagnostics(doc.uri).length === 0, 'clean class declarations');
