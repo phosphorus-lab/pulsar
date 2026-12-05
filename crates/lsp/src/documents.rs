@@ -198,7 +198,7 @@ impl Documents {
                 json!({"start":{"line":0,"character":0},"end":{"line":0,"character":0}})
             };
             let diagnostic =
-                json!({"range":range, "severity":1, "source":"vitac", "message":error.message});
+                json!({"range":range, "severity":1, "source":"pulsar", "message":error.message});
             let entries = diagnostics.entry(uri).or_default();
             if !entries.contains(&diagnostic) {
                 entries.push(diagnostic);

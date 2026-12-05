@@ -17,7 +17,7 @@ async function replaceBuffer(editor, text) {
 }
 
 function compilerDiagnostics(document) {
-    return vscode.languages.getDiagnostics(document.uri).filter(d => d.source === 'vitac');
+    return vscode.languages.getDiagnostics(document.uri).filter(d => d.source === 'pulsar' && d.code === undefined);
 }
 
 async function hoveredType(document, text) {
@@ -35,7 +35,7 @@ async function run() {
     const tokenizer = await vscode.commands.executeCommand('_workbench.colorizeTextMateTokens', doc.uri);
     assert.ok(tokenizer && tokenizer.tokenizeTime >= 0);
     const editor = await vscode.window.showTextDocument(doc);
-    const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'pulsar');
+    const diagnostics = () => vscode.languages.getDiagnostics(doc.uri).filter(d => d.source === 'pulsar' && d.code !== undefined);
     const names = async (uri) => {
         const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', uri);
         return (symbols || []).map(s => s.name);
