@@ -1,0 +1,78 @@
+#stdlib::{io, process};
+#buffer;
+
+fn fail(message: str) { process::error(message); process::exit(1); }
+
+fn length_key(line: str, colon: usize) -> bool {
+    $name = "content-length";
+    ? colon != name.byte_len() { return false; }
+    $i: usize = 0;
+    * i < colon {
+        $b = line.byte_at(i);
+        ? b >= 65 && b <= 90 { b += 32; }
+        ? b != name.byte_at(i) { return false; }
+        i += 1;
+    }
+    true
+}
+
+@fn receive() -> Result<str, str> {
+    $length: usize = 0;
+    $seen = false;
+    $headers: usize = 0;
+    * {
+        $line = io::readln() => {
+            Result::Ok(text) => text,
+            Result::Err(reason) => {
+                ? headers == 0 && reason == "end of input" { return Result::Err(reason); }
+                fail("incomplete LSP header"); return Result::Err(reason);
+            },
+        };
+        ? line == "" { break; }
+        headers += line.byte_len() + 2;
+        ? headers > 16384 { fail("LSP headers exceed 16 KiB"); }
+        $i: usize = 0;
+        * i < line.byte_len() && line.byte_at(i) != 58 { i += 1; }
+        ? i == line.byte_len() { fail("malformed LSP header"); }
+        ? length_key(line, i) {
+            ? seen { fail("duplicate Content-Length"); }
+            seen = true;
+            $raw = str::slice(line, i + 1, line.byte_len()).trim();
+            length = usize::parse(raw) => {
+                Result::Ok(n) => n,
+                Result::Err(_) => { fail("invalid Content-Length"); 0usize },
+            };
+        }
+    }
+    ? !seen || length > 16777216 { fail("missing or excessive Content-Length"); }
+    $parts = buffer::empty();
+    $chunk = "";
+    $n: usize = 0;
+    * n < length {
+        $c = io::read() => {
+            Result::Ok(value) => value,
+            Result::Err(reason) => { fail(reason); return Result::Err(reason); },
+        };
+        $text = str::format("{c}");
+        n += text.byte_len();
+        chunk = str::format("{chunk}{text}");
+        ? chunk.byte_len() >= 256 {
+            parts = buffer::push(parts, chunk);
+            chunk = "";
+        }
+    }
+    ? n != length { fail("Content-Length splits a UTF-8 character"); }
+    Result::Ok(buffer::finish(buffer::push(parts, chunk)))
+}
+
+@fn send(message: str) {
+    $length = message.byte_len();
+    io::write(str::format("Content-Length: {length}\r\n\r\n{message}"));
+}
+@fn reply(id: str, value: str) {
+    send(str::format("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{value}}}"));
+}
+@fn error(id: str, code: i32, message: str) {
+    // Callers supply fixed ASCII messages.
+    send(str::format("{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{{\"code\":{code},\"message\":\"{message}\"}}}}"));
+}

@@ -1,0 +1,101 @@
+#stdlib::{collections, process};
+#analyze;
+#json;
+#wire;
+
+struct Document { version: i32, symbols: str }
+
+fn hash(uri: str) -> usize {
+    $h: usize = 0;
+    $i: usize = 0;
+    * i < uri.byte_len() {
+        h = (h * 31 + uri.byte_at(i)) % 65521;
+        i += 1;
+    }
+    h
+}
+
+fn publish(uri: str, version: str, list: str) {
+    $field = version == "" ? { "" }! { str::format("\"version\":{version},") };
+    wire::send(str::format("{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{{\"uri\":{uri},{field}\"diagnostics\":{list}}}}}"));
+}
+
+fn update(method: str, params: str, docs) {
+    $td = json::field(params, "textDocument");
+    $raw_uri = json::field(td, "uri");
+    ? !json::string_value(raw_uri) { return; }
+    $uri = json::decode(raw_uri);
+    $quoted = json::quote(uri);
+    ? method == "textDocument/didClose" {
+        ? collections::hash_map_remove(docs, uri) { publish(quoted, "", "[]"); }
+        return;
+    }
+    $raw_version = json::field(td, "version");
+    $version = i32::parse(raw_version) => {
+        Result::Err(_) => { return; }, Result::Ok(n) => n,
+    };
+    $raw_text = "";
+    ? method == "textDocument/didOpen" { raw_text = json::field(td, "text"); }
+    ! {
+        collections::hash_map_get(docs, uri) => {
+            Result::Err(_) => { return; },
+            Result::Ok(doc) => { ? version <= doc.version { return; } },
+        };
+        raw_text = json::replacement(json::field(params, "contentChanges"));
+    }
+    ? !json::string_value(raw_text) { return; }
+    $snap = analyze::snapshot(json::decode(raw_text), quoted);
+    $doc: Document = .{version = version, symbols = snap.symbols};
+    collections::hash_map_put(docs, uri, doc);
+    publish(quoted, raw_version, snap.diagnostics);
+}
+
+fn id_ok(id: str) -> bool {
+    ? id == "" || json::string_value(id) { return true; }
+    i32::parse(id) => { Result::Ok(_) => true, Result::Err(_) => false }
+}
+
+@fn run() {
+    $witness: Document = .{version = 0, symbols = "[]"};
+    $docs = collections::hash_map([""], [witness], |key: str| hash(key));
+    $phase = 0;
+    * {
+        $body = wire::receive() => {
+            Result::Err(_) => { return; }, Result::Ok(message) => message,
+        };
+        ? !json::valid(body) { wire::error("null", -32700, "Parse error"); continue; }
+        $id = json::field(body, "id");
+        $raw_method = json::field(body, "method");
+        ? !id_ok(id) || !json::string_value(raw_method) || json::decode(json::field(body, "jsonrpc")) != "2.0" {
+            wire::error("null", -32600, "Invalid request"); continue;
+        }
+        $method = json::decode(raw_method);
+        ? method == "exit" && id == "" {
+            ? phase != 2 { process::exit(1); }
+            return;
+        }
+        ? method == "initialize" && phase == 0 && id != "" {
+            wire::reply(id, "{\"capabilities\":{\"positionEncoding\":\"utf-16\",\"textDocumentSync\":{\"openClose\":true,\"change\":1},\"documentSymbolProvider\":true},\"serverInfo\":{\"name\":\"Pulsar\",\"version\":\"0.0.1\"}}");
+            phase = 1;
+        } !? phase == 0 {
+            ? id != "" { wire::error(id, -32002, "Server not initialized"); }
+        } !? phase == 2 || method == "initialize" {
+            ? id != "" { wire::error(id, -32600, "Invalid request"); }
+        } !? method == "shutdown" && id != "" {
+            phase = 2; wire::reply(id, "null");
+        } !? method == "textDocument/documentSymbol" && id != "" {
+            $p = json::field(body, "params");
+            $uri = json::field(json::field(p, "textDocument"), "uri");
+            ? !json::string_value(uri) { wire::error(id, -32602, "Expected document URI"); }
+            ! {
+                collections::hash_map_get(docs, json::decode(uri)) => {
+                    Result::Ok(doc) => { wire::reply(id, doc.symbols); },
+                    Result::Err(_) => { wire::reply(id, "[]"); },
+                };
+            }
+        } !? id != "" { wire::error(id, -32601, "Method not found"); }
+        !? method == "textDocument/didOpen" || method == "textDocument/didChange" || method == "textDocument/didClose" {
+            update(method, json::field(body, "params"), docs);
+        }
+    }
+}

@@ -1,18 +1,20 @@
 #stdlib::{file, io, process, string};
 #syntax;
+#lsp::server;
 
 fn main() {
     $mode = process::arg(1);
+    ? mode == "lsp" && process::argc() == 2 { server::run(); return; }
     $path = process::arg(2);
     ? mode == "--help" || mode == "-h" {
-        io::writeln("pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset>");
+        io::writeln("pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset> | pulsar lsp");
         return;
     }
     $one = mode == "item";
     $argc = process::argc();
     ? (mode != "check" && mode != "tree" && mode != "symbols" && !one) || path == "" ||
         (one && argc != 4) || (!one && argc != 3) {
-        process::error("usage: pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset>");
+        process::error("usage: pulsar <check|tree|symbols> <file.vita> | pulsar item <file.vita> <byte-offset> | pulsar lsp");
         process::exit(2);
     }
     ? !file::is_file(path) { process::error(str::format("cannot read {path}")); process::exit(2); }

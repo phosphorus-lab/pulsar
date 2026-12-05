@@ -1,0 +1,221 @@
+#buffer;
+
+fn digit(b: usize) -> bool { b >= 48 && b <= 57 }
+fn hex(b: usize) -> usize {
+    ? digit(b) { return b - 48; }
+    ? b >= 65 && b <= 70 { return b - 55; }
+    ? b >= 97 && b <= 102 { return b - 87; }
+    16
+}
+
+fn word(s: str, i: usize) -> usize {
+    ? i + 4 > s.byte_len() { return 65536; }
+    $v: usize = 0;
+    $j = i;
+    * j < i + 4 {
+        $h = hex(s.byte_at(j));
+        ? h > 15 { return 65536; }
+        v = v * 16 + h;
+        j += 1;
+    }
+    v
+}
+
+// Return the Unicode scalar and exclusive end following a JSON backslash.
+struct Escape { value: usize, end: usize }
+fn escape(s: str, i: usize) -> Escape {
+    $bad: Escape = .{value = 0, end = 0};
+    ? i >= s.byte_len() { return bad; }
+    $b = s.byte_at(i);
+    ? b == 117 {
+        $v = word(s, i + 1);
+        ? v >= 55296 && v < 56320 {
+            ? i + 11 > s.byte_len() { return bad; }
+            ? s.byte_at(i + 5) != 92 || s.byte_at(i + 6) != 117 { return bad; }
+            $low = word(s, i + 7);
+            ? low < 56320 || low > 57343 { return bad; }
+            return .{value = 65536 + (v - 55296) * 1024 + low - 56320, end = i + 11};
+        }
+        ? v == 65536 || (v >= 56320 && v <= 57343) { return bad; }
+        return .{value = v, end = i + 5};
+    }
+    ? b == 34 || b == 47 || b == 92 { return .{value = b, end = i + 1}; }
+    $v = b => { 98usize => 8usize, 102usize => 12usize, 110usize => 10usize,
+        114usize => 13usize, 116usize => 9usize, _ => 0usize };
+    ? v == 0 { return bad; }
+    .{value = v, end = i + 1}
+}
+
+fn string_end(s: str, at: usize) -> usize {
+    $i = at + 1;
+    * i < s.byte_len() {
+        $b = s.byte_at(i);
+        ? b == 34 { return i + 1; }
+        ? b < 32 { return 0; }
+        ? b == 92 {
+            i = escape(s, i + 1).end;
+            ? i == 0 { return 0; }
+        } ! { i += 1; }
+    }
+    0
+}
+
+@fn decode(s: str) -> str {
+    $n = s.byte_len();
+    ? n < 2 || s.byte_at(0) != 34 { return ""; }
+    $i: usize = 1;
+    $start = i;
+    $parts = buffer::empty();
+    * i < n - 1 {
+        ? s.byte_at(i) == 92 {
+            parts = buffer::push(parts, str::slice(s, start, i));
+            $e = escape(s, i + 1);
+            ? e.end == 0 { return ""; }
+            $c = char::from_scalar(e.value);
+            parts = buffer::push(parts, str::format("{c}"));
+            i = e.end;
+            start = i;
+        } ! { i += 1; }
+    }
+    ? start == 1 { return str::slice(s, 1, n - 1); }
+    buffer::finish(buffer::push(parts, str::slice(s, start, n - 1)))
+}
+
+@fn quote(s: str) -> str {
+    $i: usize = 0;
+    $start = i;
+    $parts = buffer::push(buffer::empty(), "\"");
+    $hex = "0123456789abcdef";
+    * i < s.byte_len() {
+        $b = s.byte_at(i);
+        ? b == 34 || b == 92 || b < 32 {
+            parts = buffer::push(parts, str::slice(s, start, i));
+            ? b < 32 {
+                $h = char::from_ascii(hex.byte_at(b / 16));
+                $l = char::from_ascii(hex.byte_at(b % 16));
+                parts = buffer::push(parts, str::format("\\u00{h}{l}"));
+            } ! {
+                $c = char::from_ascii(b);
+                parts = buffer::push(parts, str::format("\\{c}"));
+            }
+            start = i + 1;
+        }
+        i += 1;
+    }
+    parts = buffer::push(parts, str::slice(s, start, i));
+    buffer::finish(buffer::push(parts, "\""))
+}
+
+@fn ws(s: str, at: usize) -> usize {
+    $i = at;
+    * i < s.byte_len() {
+        $b = s.byte_at(i);
+        ? b != 32 && b != 9 && b != 10 && b != 13 { break; }
+        i += 1;
+    }
+    i
+}
+
+fn digits(s: str, at: usize) -> usize {
+    $i = at;
+    * i < s.byte_len() && digit(s.byte_at(i)) { i += 1; }
+    i
+}
+fn number_end(s: str, at: usize) -> usize {
+    $n = s.byte_len();
+    $i = at;
+    ? s.byte_at(i) == 45 { i += 1; }
+    ? i == n || !digit(s.byte_at(i)) { return 0; }
+    ? s.byte_at(i) == 48 { i += 1; } ! { i = digits(s, i); }
+    ? i < n && s.byte_at(i) == 46 {
+        i += 1;
+        ? i == n || !digit(s.byte_at(i)) { return 0; }
+        i = digits(s, i);
+    }
+    ? i < n && (s.byte_at(i) == 69 || s.byte_at(i) == 101) {
+        i += 1;
+        ? i < n && (s.byte_at(i) == 43 || s.byte_at(i) == 45) { i += 1; }
+        ? i == n || !digit(s.byte_at(i)) { return 0; }
+        i = digits(s, i);
+    }
+    i
+}
+
+fn end(s: str, at: usize, depth: usize) -> usize {
+    $n = s.byte_len();
+    ? at >= n || depth > 128 { return 0; }
+    $b = s.byte_at(at);
+    ? b == 34 { return string_end(s, at); }
+    ? b == 45 || digit(b) { return number_end(s, at); }
+    ? b == 116 || b == 102 || b == 110 {
+        $lit = b == 116 ? { "true" }! { b == 102 ? { "false" }! { "null" } };
+        $after = at + lit.byte_len();
+        ? after <= n {
+            $k: usize = 0;
+            * k < lit.byte_len() && s.byte_at(at + k) == lit.byte_at(k) { k += 1; }
+            ? k == lit.byte_len() { return after; }
+        }
+        return 0;
+    }
+    ? b != 123 && b != 91 { return 0; }
+    $close: usize = b == 123 ? { 125usize }! { 93usize };
+    $i = ws(s, at + 1);
+    ? i < n && s.byte_at(i) == close { return i + 1; }
+    * i < n {
+        ? b == 123 {
+            ? s.byte_at(i) != 34 { return 0; }
+            i = string_end(s, i);
+            ? i == 0 { return 0; }
+            i = ws(s, i);
+            ? i == n || s.byte_at(i) != 58 { return 0; }
+            i = ws(s, i + 1);
+        }
+        i = end(s, i, depth + 1);
+        ? i == 0 { return 0; }
+        i = ws(s, i);
+        ? i == n { return 0; }
+        ? s.byte_at(i) == close { return i + 1; }
+        ? s.byte_at(i) != 44 { return 0; }
+        i = ws(s, i + 1);
+    }
+    0
+}
+@fn valid(s: str) -> bool {
+    $i = end(s, ws(s, 0), 0);
+    i != 0 && ws(s, i) == s.byte_len()
+}
+
+// Lookups take validated JSON values and return raw JSON, or the empty string for a missing field.
+@fn field(s: str, name: str) -> str {
+    $i = ws(s, 0);
+    ? i == s.byte_len() || s.byte_at(i) != 123 { return ""; }
+    i = ws(s, i + 1);
+    * i < s.byte_len() && s.byte_at(i) == 34 {
+        $key_end = string_end(s, i);
+        $key = decode(str::slice(s, i, key_end));
+        $start = ws(s, ws(s, key_end) + 1);
+        $stop = end(s, start, 0);
+        ? key == name { return str::slice(s, start, stop); }
+        i = ws(s, stop);
+        ? s.byte_at(i) != 44 { break; }
+        i = ws(s, i + 1);
+    }
+    ""
+}
+@fn string_value(s: str) -> bool { s.byte_len() > 1 && s.byte_at(0) == 34 }
+// Full synchronization can deliver several whole-document replacements in one notification.
+@fn replacement(changes: str) -> str {
+    ? changes.byte_len() < 2 || changes.byte_at(0) != 91 { return ""; }
+    $i = ws(changes, 1);
+    $text = "";
+    * changes.byte_at(i) != 93 {
+        $stop = end(changes, i, 0);
+        $change = str::slice(changes, i, stop);
+        ? field(change, "range") != "" { return ""; }
+        text = field(change, "text");
+        ? !string_value(text) { return ""; }
+        i = ws(changes, stop);
+        ? changes.byte_at(i) == 44 { i = ws(changes, i + 1); }
+    }
+    text
+}

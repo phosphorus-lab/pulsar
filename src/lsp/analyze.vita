@@ -1,0 +1,87 @@
+#syntax;
+#buffer;
+#stdlib::mem;
+#stdlib::string;
+
+struct Snapshot { diagnostics: str, symbols: str }
+struct Cursor { byte: usize, line: usize, column: usize }
+
+fn advance(s: str, cur: Cursor, end: usize) -> Cursor {
+    $i = cur.byte;
+    $line = cur.line;
+    $col = cur.column;
+    ? i > end { i = 0; line = 0; col = 0; }
+    * i < end {
+        $b = s.byte_at(i);
+        ? b == 13 {
+            line += 1;
+            col = 0;
+        } !? b == 10 {
+            ? i == 0 || s.byte_at(i - 1) != 13 { line += 1; }
+            col = 0;
+        } !? b < 128 || b >= 192 {
+            col += 1;
+            ? b >= 240 { col += 1; }
+        }
+        i += 1;
+    }
+    .{byte = i, line = line, column = col}
+}
+
+fn point(cur: Cursor) -> str {
+    $line = cur.line;
+    $column = cur.column;
+    str::format("{{\"line\":{line},\"character\":{column}}}")
+}
+
+fn label(code: str) -> str {
+    ? code == "error.expected-)" { return "Expected ')'"; }
+    ? code == "error.expected-]" { return "Expected ']'"; }
+    ? code == "error.expected-}" { return "Expected '}'"; }
+    ? code == "error.unclosed-literal" { return "Unclosed literal"; }
+    ? code == "error.unexpected-closer" { return "Unexpected closing delimiter"; }
+    ? code == "error.expected-name" { return "Expected a declaration name"; }
+    ? code == "error.expected-body" { return "Expected a declaration body"; }
+    ? code == "error.expected-parameters" { return "Expected function parameters"; }
+    ? code == "error.nesting-limit" { return "Nesting limit exceeded"; }
+    ? code == "error.character-length" { return "Expected one character"; }
+    ? code == "error.escape" { return "Invalid escape sequence"; }
+    "Unexpected character"
+}
+fn symbol_kind(kind: str) -> i32 {
+    ? kind == "function" { return 12; }
+    ? kind == "struct" { return 23; }
+    ? kind == "enum" { return 10; }
+    3
+}
+
+@fn snapshot(source: str, uri_json: str) -> Snapshot {
+    $cursor: Cursor = .{byte = 0, line = 0, column = 0};
+    $diagnostics = buffer::empty();
+    $symbols = buffer::empty();
+    $dsep = "";
+    $ssep = "";
+    syntax::parse(source, 0, false, false, |kind: str, from: usize, to: usize| {
+        $start = advance(source, cursor, from);
+        $stop = advance(source, start, to);
+        &cursor = stop;
+        $a = point(start);
+        $b = point(stop);
+        $range = str::format("{{\"start\":{a},\"end\":{b}}}");
+        ? string::starts(kind, "error.") {
+            $message = label(kind);
+            $entry = str::format("{dsep}{{\"range\":{range},\"severity\":1,\"source\":\"pulsar\",\"code\":\"{kind}\",\"message\":\"{message}\"}}");
+            &diagnostics = buffer::push(mem::copy(diagnostics), entry);
+            &dsep = ",";
+        } ! {
+            $name = str::slice(source, from, to);
+            $k = symbol_kind(kind);
+            $entry = str::format("{ssep}{{\"name\":\"{name}\",\"kind\":{k},\"location\":{{\"uri\":{uri_json},\"range\":{range}}}}}");
+            &symbols = buffer::push(mem::copy(symbols), entry);
+            &ssep = ",";
+        }
+    });
+    $ds = buffer::finish(diagnostics);
+    $ss = buffer::finish(symbols);
+    .{diagnostics = str::format("[{ds}]"), symbols = str::format("[{ss}]")}
+}

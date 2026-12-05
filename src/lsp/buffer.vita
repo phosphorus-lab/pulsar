@@ -1,0 +1,38 @@
+// Equal-rank chunks are joined in pairs so long documents never copy a growing prefix per character.
+enum Pieces { Empty, More(Chunk) }
+struct Chunk { text: str, rank: usize, older: Pieces }
+
+@fn empty() -> Pieces { Pieces::Empty }
+
+@fn push(parts: Pieces, text: str) -> Pieces {
+    $rank: usize = 0;
+    * {
+        parts => {
+            Pieces::Empty => { break; },
+            Pieces::More(last) => {
+                ? last.rank != rank { break; }
+                $prefix = last.text;
+                text = str::format("{prefix}{text}");
+                parts = last.older;
+                rank += 1;
+            },
+        };
+    }
+    $node: Chunk = .{text = text, rank = rank, older = parts};
+    Pieces::More(node)
+}
+
+@fn finish(parts: Pieces) -> str {
+    $out = "";
+    * {
+        parts => {
+            Pieces::Empty => { break; },
+            Pieces::More(last) => {
+                $prefix = last.text;
+                out = str::format("{prefix}{out}");
+                parts = last.older;
+            },
+        };
+    }
+    out
+}
