@@ -80,6 +80,9 @@ async function run() {
     await replaceBuffer(editor, '$lowered = "Vita".lower(); $uppered = lowered.upper(); print(uppered);');
     await until(async () => (await hoveredType(doc, 'uppered')).includes('str'), 'built-in string casing');
     assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
+    await replaceBuffer(editor, '$text = "hi May"; $name = text[3..text.byte_len()]; print(name);');
+    await until(async () => (await hoveredType(doc, 'name')).includes('str'), 'bracket string slice');
+    assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
     const helpers = vscode.Uri.joinPath(root, 'planets', 'helpers', 'lib.vita');
     const definition = async (word, expectedUri, expectedName) => {
         const offset = doc.getText().lastIndexOf(word);
