@@ -35,7 +35,7 @@ async function verifyModuleImports() {
     await vscode.window.showTextDocument(buffer);
     await until(async () => {
         const details = (await hoveredType(buffer, 'bytes;')).replaceAll('&nbsp;', ' ');
-        return details.includes('module bytes') && details.includes('Immutable views') &&
+        return details.includes('```vita\n#bytes;\n```') && details.includes('\n---\n') && details.includes('Immutable views') &&
             details.includes('Types: Bytes, Split') && details.includes('bytes.vita');
     }, 'module documentation and public types');
     for (const [word, file, declaration] of [
@@ -157,7 +157,7 @@ async function run() {
     await replaceBuffer(editor, '#helpers;\n$score = 12; print(helpers::add(score, 2));');
     await until(async () => {
         const hover = await hoveredType(doc, 'add');
-        return hover.includes('i32') && hover.includes('Adds') && hover.includes('delta');
+        return hover.includes('```vita\n') && hover.includes('i32') && hover.includes('Adds') && hover.includes('delta');
     }, 'imported function documentation');
     await definition('score', doc.uri, 'score');
     await definition('add', helpers, 'add');

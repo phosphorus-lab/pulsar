@@ -4,6 +4,18 @@
   "patterns": [
     { "include": "#blockComment" },
     {
+      "match": "(#)([ \\t]*)([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)",
+      "captures": {
+        "1": { "name": "keyword.control.import.vita" },
+        "3": {
+          "patterns": [
+            { "match": "[A-Za-z_][A-Za-z0-9_]*", "name": "entity.name.namespace.vita" },
+            { "match": "::", "name": "keyword.operator.vita" }
+          ]
+        }
+      }
+    },
+    {
       "name": "comment.line.double-slash.vita",
       "begin": "//",
       "end": "$"

@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+use crate::hover::Format;
 use serde_json::{Value, json};
 use url::Url;
 use vita::EditorHover;
@@ -98,7 +99,7 @@ impl Documents {
         }
     }
 
-    pub(crate) fn hover(&self, uri: &str, line: u64, character: u64) -> Value {
+    pub(crate) fn hover(&self, uri: &str, line: u64, character: u64, format: Format) -> Value {
         let Some(doc) = self.open.get(uri) else {
             return Value::Null;
         };
@@ -123,15 +124,11 @@ impl Documents {
                     detail.push_str(&format!(" (inferred {})", ty.ty));
                 }
             }
-            if !decl.documentation.is_empty() {
-                detail.push_str("\n\n");
-                detail.push_str(&decl.documentation);
-            }
-            return json!({"contents":{"kind":"plaintext","value":detail},
+            return json!({"contents":format.contents(&detail, &decl.documentation),
                 "range":doc.lines.range(&doc.text, symbol.start, symbol.end)});
         }
         ty.map_or(Value::Null, |h| {
-            json!({"contents":{"kind":"plaintext","value":h.ty},
+            json!({"contents":format.contents(&h.ty, ""),
             "range":doc.lines.range(&doc.text,h.start,h.end)})
         })
     }

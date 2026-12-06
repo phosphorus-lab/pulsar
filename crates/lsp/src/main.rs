@@ -1,4 +1,5 @@
 mod documents;
+mod hover;
 mod wire;
 
 use std::io::{self, BufRead, Write};
@@ -26,6 +27,7 @@ enum State {
 struct Server {
     state: State,
     documents: Documents,
+    hover_format: hover::Format,
 }
 
 impl Server {
@@ -76,6 +78,7 @@ impl Server {
     fn request(&mut self, id: &Value, method: &str, params: &Value) -> Value {
         match (self.state == State::Uninitialized, method) {
             (true, "initialize") if params.is_object() => {
+                self.hover_format = hover::Format::from_capabilities(&params["capabilities"]);
                 self.state = State::Running;
                 return success(
                     id,
@@ -121,7 +124,8 @@ impl Server {
                         if method == "textDocument/definition" {
                             self.documents.definition(uri, line, character)
                         } else {
-                            self.documents.hover(uri, line, character)
+                            self.documents
+                                .hover(uri, line, character, self.hover_format)
                         },
                     )
                 } else {
