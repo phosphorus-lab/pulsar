@@ -94,6 +94,10 @@ async function run() {
             return false;
         }, 'definition of ' + word);
     };
+    await replaceBuffer(editor, '$score = 122; $label = str::format("Hello {}", score + 1); print(label);');
+    await until(async () => (await hoveredType(doc, 'label')).includes('str'), 'format expression result type');
+    await definition('score', doc.uri, 'score');
+    assert.deepEqual(compilerDiagnostics(doc), []);
     await replaceBuffer(editor, '$width = 2usize; $row: [i32; width] = [1, 2]; print(row.len());');
     await definition('width', doc.uri, 'width');
     assert.deepEqual(compilerDiagnostics(doc), []);
