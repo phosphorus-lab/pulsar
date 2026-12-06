@@ -14,13 +14,15 @@ async function activate(context) {
         { language: 'vita', scheme: 'file' },
         { language: 'vita', scheme: 'untitled' },
     ];
+    const sources = vscode.workspace.createFileSystemWatcher('**/*.vita');
+    context.subscriptions.push(sources);
     clients.push(
         new LanguageClient('pulsar', 'Pulsar Syntax', {
             command: configured || bundled('pulsar'), args: ['lsp'],
         }, { documentSelector, diagnosticCollectionName: 'pulsar' }),
         new LanguageClient('pulsar-semantic', 'Pulsar', {
             command: bundled('pulsar-lsp'),
-        }, { documentSelector, diagnosticCollectionName: 'pulsar-semantic' }),
+        }, { documentSelector, diagnosticCollectionName: 'pulsar-semantic', synchronize: { fileEvents: sources } }),
     );
     const started = await Promise.allSettled(clients.map(client => client.start()));
     const failure = started.find(result => result.status === 'rejected');

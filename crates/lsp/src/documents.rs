@@ -163,7 +163,7 @@ impl Documents {
         }
     }
 
-    fn refresh(&mut self) -> Vec<Value> {
+    pub(crate) fn refresh(&mut self) -> Vec<Value> {
         // An edit to one file can change any importing buffer, including transitive imports.
         let overlays: HashMap<_, _> = self
             .open

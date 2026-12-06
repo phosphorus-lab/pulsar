@@ -133,8 +133,12 @@ impl Server {
     }
 
     fn notification(&mut self, method: &str, params: &Value) -> Vec<Value> {
-        if method == "initialized" {
-            return Vec::new();
+        if method == "workspace/didChangeWatchedFiles"
+            && params["changes"]
+                .as_array()
+                .is_some_and(|changes| !changes.is_empty())
+        {
+            return self.documents.refresh();
         }
         let Some(uri) = document_uri(params) else {
             return Vec::new();

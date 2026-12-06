@@ -107,6 +107,15 @@ async function run() {
             return false;
         }, 'definition of ' + word);
     };
+    const sibling = vscode.Uri.joinPath(root, 'search.vita');
+    await vscode.workspace.fs.writeFile(sibling, Buffer.from('fn find() { 1 }'));
+    await replaceBuffer(editor, '#search; print(search::find());');
+    await until(() => compilerDiagnostics(doc).some(d => d.message.includes("no public function `find`")), 'private sibling function');
+    await vscode.workspace.fs.writeFile(sibling, Buffer.from('@fn find() { 1 }'));
+    await until(() => compilerDiagnostics(doc).length === 0, 'updated export in unopened sibling');
+    await replaceBuffer(editor, '#stdlib::bytes; fn count() -> Result<usize, str> { Ok(bytes::Bytes::new().len()) } $n = count() => { Ok(value) => value, Err(_) => 0usize };');
+    await until(async () => (await hoveredType(doc, 'n = count')).includes('usize'), 'bundled bytes and Result shorthand');
+    assert.deepEqual(compilerDiagnostics(doc), []);
     await replaceBuffer(editor, '$score = 122; $label = str::format("Hello {}", score + 1); print(label);');
     await until(async () => (await hoveredType(doc, 'label')).includes('str'), 'format expression result type');
     await definition('score', doc.uri, 'score');
