@@ -20,6 +20,13 @@ class SyntaxTests(unittest.TestCase):
         self.assertEqual(result.returncode, status, (result.stdout[-500:], result.stderr[-500:]))
         return result.stdout.splitlines(), result.stderr.splitlines()
 
+    def test_range_operators_are_single_tokens(self):
+        source = "a[1..=2]; a[0..1];"
+        lines, _ = self.run_on(source, "tree")
+        tokens = [source[start:end] for kind, start, end in self.spans(lines) if kind == "token.symbol"]
+        self.assertIn("..=", tokens)
+        self.assertIn("..", tokens)
+
     def spans(self, lines):
         return [(kind, int(a), int(b)) for kind, a, b in (line.split() for line in lines)]
 
