@@ -175,7 +175,10 @@ fn symbol(b: usize) -> bool {
             i = s.byte_len();
         }
     } !? symbol(b) {
-        ? i < s.byte_len() && pair(b, s.byte_at(i)) { i += 1; }
+        ? i < s.byte_len() && pair(b, s.byte_at(i)) {
+            i += 1;
+            ? b == 46 && i < s.byte_len() && s.byte_at(i) == 46 { i += 1; }
+        }
     } ! {
         $width = space(s, at);
         ? width > 0 {

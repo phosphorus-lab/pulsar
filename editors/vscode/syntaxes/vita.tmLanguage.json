@@ -59,6 +59,10 @@
       "match": "\\b(i32|i64|i128|u32|u64|usize|f32|f64|f128|bool|char|str)\\b"
     },
     {
+      "name": "storage.type.vita",
+      "match": "\\b(Literal|Number|Integer|SignedInteger|UnsignedInteger|Float|String|Character|Boolean)(?=\\s*\\()"
+    },
+    {
       "name": "keyword.control.vita",
       "match": "\\b(return|break|continue)\\b|!\\?|=>|\\?"
     },
@@ -96,7 +100,7 @@
     },
     {
       "name": "keyword.operator.vita",
-      "match": "::|\\.\\.|->|&&|\\|\\||[-+*/%!=<>]=?|[&|]"
+      "match": "::|\\.\\.\\.?|->|&&|\\|\\||[-+*/%!=<>]=?|[&|]"
     }
   ],
   "repository": {

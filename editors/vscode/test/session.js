@@ -98,6 +98,9 @@ async function run() {
     await until(async () => (await hoveredType(doc, 'label')).includes('str'), 'format expression result type');
     await definition('score', doc.uri, 'score');
     assert.deepEqual(compilerDiagnostics(doc), []);
+    await replaceBuffer(editor, 'fn words(xs: str... => { Integer(m) => str::format("{}", m) }) { xs.len() }\n$wordCount = words(1, 2); print((wordCount, 3 & 1) => { 1 | 2, 1 => true, _, _ => false });');
+    await until(async () => (await hoveredType(doc, 'wordCount')).includes('usize'), 'mapped variadic and multi-subject match');
+    assert.deepEqual(compilerDiagnostics(doc), []);
     await replaceBuffer(editor, '$width = 2usize; $row: [i32; width] = [1, 2]; print(row.len());');
     await definition('width', doc.uri, 'width');
     assert.deepEqual(compilerDiagnostics(doc), []);

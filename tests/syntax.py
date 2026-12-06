@@ -56,6 +56,16 @@ class SyntaxTests(unittest.TestCase):
         for kind in ["parameters", "call", "index"]:
             self.assertIn(kind, kinds)
 
+    def test_variadic_mapping_and_multi_match_tokens(self):
+        src = """fn log(xs: str... => { String(m) | Character(m) => str::format("{}", m) }) {
+            (1 & 3, true) => { 1 | 2, true => 1, _, _ => 0 };
+        }"""
+        lines, _ = self.check_lossless(src)
+        tokens = [src[a:b] for kind, a, b in self.spans(lines) if kind.startswith("token.")]
+        self.assertIn("...", tokens)
+        self.assertIn("&", tokens)
+        self.assertIn("|", tokens)
+
     def test_class_signatures(self):
         src = "class Animal { fn speak(); fn age() -> i32 { 7 } }"
         tree, _ = self.check_lossless(src)
