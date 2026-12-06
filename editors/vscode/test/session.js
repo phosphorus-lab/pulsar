@@ -77,6 +77,9 @@ async function run() {
     await replaceBuffer(editor, '#stdlib::{string, collections};\n$xs: [i32; 3] = [0; 3]; $words = "echo hello".split(" "); $list = collections::List::new(words); $empty = list.is_empty(); print(empty);');
     await until(async () => (await hoveredType(doc, 'empty')).includes('bool'), 'array repeat and imported class method');
     assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
+    await replaceBuffer(editor, '$lowered = "Vita".lower(); $uppered = lowered.upper(); print(uppered);');
+    await until(async () => (await hoveredType(doc, 'uppered')).includes('str'), 'built-in string casing');
+    assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
     const helpers = vscode.Uri.joinPath(root, 'planets', 'helpers', 'lib.vita');
     const definition = async (word, expectedUri, expectedName) => {
         const offset = doc.getText().lastIndexOf(word);
