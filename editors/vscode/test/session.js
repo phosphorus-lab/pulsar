@@ -84,6 +84,9 @@ async function run() {
     await until(async () => (await hoveredType(doc, 'name')).includes('str'), 'bracket string slice');
     await until(async () => (await hoveredType(doc, 'letter')).includes('char'), 'string character index');
     assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
+    await replaceBuffer(editor, '$txt = "Aก🙂"; * ch: txt { print(ch); }');
+    await until(async () => (await hoveredType(doc, 'ch')).includes('char'), 'string iteration binding');
+    assert.deepEqual(vscode.languages.getDiagnostics(doc.uri), []);
     const helpers = vscode.Uri.joinPath(root, 'planets', 'helpers', 'lib.vita');
     const definition = async (word, expectedUri, expectedName) => {
         const offset = doc.getText().lastIndexOf(word);
