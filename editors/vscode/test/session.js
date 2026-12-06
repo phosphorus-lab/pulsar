@@ -28,7 +28,32 @@ async function hoveredType(document, text) {
     return (results || []).flatMap(result => result.contents).map(c => c.value || c).join(' ');
 }
 
+async function verifyModuleImports() {
+    const bundled = vscode.extensions.getExtension('phosphorus-lab.vita-pulsar').extensionUri;
+    const bytesDir = vscode.Uri.joinPath(bundled, 'share/vita/stdlib/bytes/src');
+    const buffer = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(bytesDir, 'buffer.vita'));
+    await vscode.window.showTextDocument(buffer);
+    await until(async () => {
+        const details = (await hoveredType(buffer, 'bytes;')).replaceAll('&nbsp;', ' ');
+        return details.includes('module bytes') && details.includes('Immutable views') &&
+            details.includes('Types: Bytes, Split') && details.includes('bytes.vita');
+    }, 'module documentation and public types');
+    for (const [word, file, declaration] of [
+        ['bytes', vscode.Uri.joinPath(bytesDir, 'bytes.vita'), ''],
+        ['octets', vscode.Uri.joinPath(bundled, 'share/vita/compiler/src/redesign_prepare/modules.rs'), 'octets'],
+        ['storage', vscode.Uri.joinPath(bundled, 'share/vita/compiler/src/redesign_prepare/modules.rs'), 'storage'],
+    ]) {
+        const position = buffer.positionAt(buffer.getText().indexOf(word + ';'));
+        const links = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', buffer.uri, position);
+        const link = links.find(item => (item.targetUri || item.uri).toString() === file.toString());
+        assert.ok(link, 'definition of ' + word);
+        const target = await vscode.workspace.openTextDocument(file);
+        assert.equal(target.getText(link.targetSelectionRange || link.range), declaration);
+    }
+}
+
 async function run() {
+    await verifyModuleImports();
     const root = vscode.workspace.workspaceFolders[0].uri;
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, 'example.vita'));
     assert.equal(doc.languageId, 'vita');

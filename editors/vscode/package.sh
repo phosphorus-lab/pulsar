@@ -20,11 +20,24 @@ if [ ! -d "$stdlib" ]; then
     exit 1
 fi
 # Rebuild the generated source bundle so removed modules cannot survive a repack.
-rm -rf -- share/vita/stdlib
+rm -rf -- share/vita/stdlib share/vita/runtime share/vita/compiler
 for manifest in "$stdlib"/*/venus.toml; do
     planet=${manifest%/venus.toml}
     destination="share/vita/stdlib/${planet##*/}"
     install -Dm644 "$manifest" "$destination/venus.toml"
     cp -R -- "$planet/src" "$destination/src"
+done
+# F12 on an intrinsic module opens the matching compiler registration.
+compiler_src=${VITA_SOURCE:-"$root/../vita"}
+registry=src/redesign_prepare/modules.rs
+if [ -f "$compiler_src/$registry" ]; then
+    install -Dm644 "$compiler_src/$registry" "share/vita/compiler/$registry"
+fi
+for manifest in "$compiler_src"/runtime/*/venus.toml; do
+    [ -f "$manifest" ] || continue
+    planet=${manifest%/venus.toml}
+    destination="share/vita/runtime/${planet##*/}/src"
+    mkdir -p "$destination"
+    cp -R -- "$planet/src/." "$destination/"
 done
 vsce package --target "$target" --skip-license -o "$root/build/vita-pulsar-$version-$target.vsix"
