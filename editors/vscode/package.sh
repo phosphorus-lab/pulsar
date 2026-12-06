@@ -29,10 +29,9 @@ for manifest in "$stdlib"/*/venus.toml; do
 done
 # F12 on an intrinsic module opens the matching compiler registration.
 compiler_src=${VITA_SOURCE:-"$root/../vita"}
-registry=src/redesign_prepare/modules.rs
-if [ -f "$compiler_src/$registry" ]; then
-    install -Dm644 "$compiler_src/$registry" "share/vita/compiler/$registry"
-fi
+for source in src/redesign_prepare/modules.rs src/interpreter/octets.rs src/interpreter/storage.rs src/redesign/enums.rs; do
+    install -Dm644 "$compiler_src/$source" "share/vita/compiler/$source"
+done
 for manifest in "$compiler_src"/runtime/*/venus.toml; do
     [ -f "$manifest" ] || continue
     planet=${manifest%/venus.toml}

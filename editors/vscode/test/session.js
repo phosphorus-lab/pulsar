@@ -50,6 +50,23 @@ async function verifyModuleImports() {
         const target = await vscode.workspace.openTextDocument(file);
         assert.equal(target.getText(link.targetSelectionRange || link.range), declaration);
     }
+    for (const [call, relative, token] of [
+        ['octets::write', 'src/interpreter/octets.rs', 'Write'],
+        ['octets::zero', 'src/interpreter/octets.rs', 'Zero'],
+        ['storage::copy', 'src/interpreter/storage.rs', 'Copy'],
+        ['Result::Ok', 'src/redesign/enums.rs', 'Ok'],
+        ['Result::Err', 'src/redesign/enums.rs', 'Err'],
+    ]) {
+        const offset = buffer.getText().indexOf(call);
+        assert.notEqual(offset, -1);
+        const position = buffer.positionAt(offset + call.lastIndexOf('::') + 2);
+        const links = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', buffer.uri, position);
+        const file = vscode.Uri.joinPath(bundled, 'share/vita/compiler', relative);
+        const link = links.find(item => (item.targetUri || item.uri).toString() === file.toString());
+        assert.ok(link, 'packaged definition of ' + call);
+        const target = await vscode.workspace.openTextDocument(file);
+        assert.equal(target.getText(link.targetSelectionRange || link.range), token);
+    }
 }
 
 async function run() {
