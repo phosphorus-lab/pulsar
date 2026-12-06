@@ -101,6 +101,9 @@ async function run() {
     await replaceBuffer(editor, 'fn words(xs: str... => { Integer(m) => str::format("{}", m) }) { xs.len() }\n$wordCount = words(1, 2); print((wordCount, 3 & 1) => { 1 | 2, 1 => true, _, _ => false });');
     await until(async () => (await hoveredType(doc, 'wordCount')).includes('usize'), 'mapped variadic and multi-subject match');
     assert.deepEqual(compilerDiagnostics(doc), []);
+    await replaceBuffer(editor, '#stdlib::thread;\nfn accumulate(base: i64, xs: i64... => { i64(v) => { base += v; base } }) { base }\nfn worker(xs: i64... => { i64(v) => accumulate(1i64, v) }) -> i64 { xs[0] }\n$jobs = thread::parallel(worker, 2, 3); $firstJob = jobs[0]; print(firstJob);');
+    await until(async () => (await hoveredType(doc, 'firstJob')).includes('i64'), 'mapped thread worker and writable prefix parameter');
+    assert.deepEqual(compilerDiagnostics(doc), []);
     await replaceBuffer(editor, '$width = 2usize; $row: [i32; width] = [1, 2]; print(row.len());');
     await definition('width', doc.uri, 'width');
     assert.deepEqual(compilerDiagnostics(doc), []);
